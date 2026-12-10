@@ -1,0 +1,102 @@
+# AI_LOG.md — Running Log of AI Use
+
+## Week of 4 December 2026 (proposal)
+- **Tool:** Claude AI.
+- **Prompts:** Brainstorm potential research questions; create tables to organize my equations and parameters; check my theory.
+- **Checks:** Compared Claude's output against my notes and the class slides.
+- **Errors caught/fixed:** Fixed a couple of formatting errors; corrected the citations myself.
+
+## 9 December 2026 (project folder setup)
+- **Tool:** Claude Code (Claude Opus 5.5).
+- **Prompt 1:** "create these files in this folder: MODEL.md, PREDICTION.md, simulation.py, data/, output/, AI_LOG.md…"
+  - Claude made `data/` and `output/` and downloaded these FRED CSVs into `data/` unchanged: NROU, UNRATE, CPIAUCSL, FEDFUNDS, IR. They were later deleted; see Prompt 2.
+  - I cancelled the prompt partway through. No .md files or code had been written yet.
+- **Prompt 2:** "I am an economics student setting up my ECON 2204 project folder. Check if Python (with pandas and matplotlib) is installed… Create MODEL.md, PREDICTION.md, AI_LOG.md… Initialize a local git repository… Paste my approved specification… without changing my economics… recommend the language and libraries… Do not write simulation code yet."
+  - **Check (Python):** Python 3.11.5 is installed. pandas and matplotlib are NOT installed in the system Python. The partial `.venv/` left over from Prompt 1 has numpy only.
+  - My prompt still had the `[paste material]` placeholder, so Claude copied the specification and prediction word for word from `Macro project proposal (1).docx`.
+  - `data/` and `output/` (with the Prompt 1 FRED downloads) had been deleted after the cancel. Claude recreated them as empty folders (with `.gitkeep`) and did not download the data again.
+  - Started a local git repository. `.gitignore` excludes `.venv/` and `.DS_Store`.
+  - No simulation code written.
+- **Things to verify/fix myself:**
+  - In the scenario table, the shock column is labeled `uₜ` (unemployment), but the values (1.0) match the tariff shock υ. Confirm and relabel if so.
+  - β (Okun coefficient) still needs a proper citation. Mankiw Ch. 2 states Okun's law as a 1-point rise in unemployment ≈ 2% fall in real GDP, which implies β = 0.5. Check this against my edition.
+  - The NROU CSV on FRED includes CBO projections through 2036. Confirm which date the uⁿ = 4.4 value comes from.
+- **Prompt 3:** "python3 -m pip install pandas matplotlib numpy"
+  - Installed into the system Python 3.11.5. Import check passed: pandas 3.1.2, matplotlib 3.11.2, numpy 2.4.6.
+- **Prompt 4:** "yes" (to deleting the unused `.venv/`)
+  - Deleted the partial `.venv/` left over from Prompt 1. The project now uses the system Python 3.11.5.
+- **Prompt 5:** "Read MODEL.md. Write one clean, beginner-friendly Python script called simulation.py… Run the baseline and print a summary table, plus three sanity checks… never adjust my parameters or equations just to make a check pass."
+  - Claude wrote `simulation.py`. All parameters, initial conditions and scenario inputs are in one configuration block, and each line is tagged with the MODEL.md equation it implements ([D], [F], [PC], [AE], [TR], [OK]).
+  - Ran the baseline only. All three sanity checks passed and no parameters or equations were changed:
+    - (1) With no shock, every variable stayed at its steady state (largest deviation 0).
+    - (2) Period-1 values: π₁ = 2.923077, Y₁ = 99.692308, i₁ = 5.230769, r₁ = 2.307692, u₁ = 4.553846.
+    - (3) After a small shock, every variable moved in the direction theory predicts.
+  - Claude also independently worked out the Period-1 values by hand, and they match the script. I still need to check them on my calculator.
+  - Saved the baseline path to `output/baseline_path.csv`.
+  - **To decide:**
+    - How the Look-Through Taylor rule works isn't specified in MODEL.md, so that scenario isn't run yet.
+    - The "back to target" tolerance (±0.1 pp) and the total-loss formula (sum of squared inflation gaps + λ × squared output gaps, λ = 1) were Claude's choices, not in MODEL.md.
+- **Prompt 6:** "yes, keep the 1 for 1 rise."
+  - My decision: under look-through, i rises one-for-one with inflation in period 1 (i = π + ρ, so θπ = θY = 0 in period 1 only), and the baseline Taylor rule applies from period 2 on. I added this rule to MODEL.md.
+  - Claude added a `look_through` switch to the Look-Through scenario in simulation.py's configuration block.
+  - **Checks:**
+    - Baseline output is unchanged and all sanity checks still pass.
+    - Look-through period 1: π₁ = 3.0, i₁ = 5.0, r₁ = 2.0 (= ρ), Y₁ = 100, u₁ = 4.4. This matches my prediction that r and u stay at their natural levels in period 1.
+- **Prompt 7:** "note: describe λ = 1?" / "yes, approve"
+  - Claude explained λ as the weight on squared output gaps relative to squared inflation gaps in total loss.
+    - In the baseline, the output gap is −⅓ of the inflation gap every period, so with λ = 1 about 90% of total loss comes from inflation.
+    - Yellen's "balanced approach" (equal weights on inflation and unemployment gaps) would correspond to λ = 0.25 through Okun's law with β = 0.5. This is a possible citation I still need to verify.
+  - My decision: approved λ = 1. Claude added the total-loss formula and λ to MODEL.md and labeled it as approved in simulation.py.
+  - Check: reran the script. Total loss is unchanged (6.3475) and all checks still pass.
+  - Still to decide: the ±0.1 pp "back to target" tolerance.
+- **Prompt 8:** "I want to initialize my model using real US data from FRED for [reference year]… Save the data-initialized simulation results to output/data_results.csv without overwriting my baseline teaching results."
+  - The placeholders weren't filled in, so Claude asked. My choices: reference year 2024 (pre-tariff); headline PCE for π₀ (the measure the Fed's 2% target is defined on); π₀ and uⁿ from data, with the other variables shown for comparison only. Added to MODEL.md.
+  - Downloaded PCEPI, NROU, UNRATE, FEDFUNDS, GDPC1 and GDPPOT into `data/` unchanged and made them read-only.
+  - simulation.py changes:
+    - Added a FRED loader that also works for manually downloaded CSVs.
+    - The loader checks that every month or quarter of the year is present.
+    - π₀ and uⁿ are now inputs. The data run is saved to `output/data_results.csv`.
+  - **Checks:**
+    - The baseline CSV is identical to before, and all three sanity checks still pass.
+    - π₀ = (123.6620 / 120.5052 − 1) × 100 = 2.6196%.
+    - uⁿ (2024) = 4.42, which agrees with the 4.4 in MODEL.md.
+    - Claude checked data-run period-1 inflation by hand: (1.5 × 3.6196 + 0.25) / 1.625 = 3.4950, matching the script.
+  - **Things to note:**
+    - In 2024 the model's period-0 output gap (−0.21%) has the opposite sign from the actual CBO gap (+1.49%), and actual u (4.03) was below uⁿ. The model forces period 0 onto its own Taylor rule.
+    - Because π₀ > π*, the data run's inflation would fall even with no tariff, so its results mix the tariff with that disinflation. Inflation doesn't get back to target within 30 years.
+- **Prompt 9:** "are the transformation details saved?" / "add a clean data run with no shock."
+  - Confirmed the transformations are recorded in MODEL.md (Data initialization section), in simulation.py (FRED_SERIES comments and `data_inputs()`), and in this log.
+  - Added a no-shock data run (2024 start, υ = 0). Output files:
+    - `output/data_results_noshock.csv`: the no-shock path.
+    - `output/data_tariff_effect.csv`: the tariff effect (shocked minus no-shock).
+    - Recorded both files in MODEL.md.
+  - **Results:**
+    - With no shock, inflation falls from 2.62% and is back within ±0.1 pp of target by year 23.
+    - The tariff adds 3.64 %-years of cumulative output loss and 10.91 pp-years of cumulative inflation.
+  - **New automated check (PASS):** the tariff effect equals the teaching baseline's deviations from steady state (largest difference 1.4e-14). This is expected because the model is linear, so the tariff's effect doesn't depend on the starting point. Earlier checks still pass, and the baseline is unchanged.
+- **Prompt 10:** "edit the 'README' to describe how the folder is now set up"
+  - README.pages is a Pages file that can't be edited safely as text. My choice: create a new `README.md` and leave README.pages untouched.
+  - `README.md` keeps my original project description and adds the following:
+    - A guide to every file and folder, including the output CSVs.
+    - How to run the script.
+    - Current status, next steps and open items.
+- **Prompt 11:** "describe what happens in the look-through scenario"
+  - Claude ran Look-Through next to Baseline for explanation only. No files were saved and the code wasn't changed.
+  - **Results:**
+    - Period 1: π = 3.0, i = 5.0, r = 2.0, gap = 0, u = 4.4.
+    - From period 2 on, the path equals the baseline path shifted one year later.
+    - Total loss is 7.34 vs. 6.35 for the baseline.
+  - **Checks:**
+    - Over 400 years, both scenarios lose exactly 4.0 %-years of output (= υ/φ = 1/0.25).
+    - Look-through adds exactly 1 extra pp-year of inflation (13 vs. 12).
+    - The 30-year figures (3.61 vs. 3.64) differ only because the 30-year window cuts look-through's path off earlier.
+- **Prompts 12–15 (look-through questions):** "does inflation rise in period 1" / "why is there no output gap" / "what part of the equation changes to reflect the fed's inaction" / "why do theta pi and theta y return to baseline in the following years"
+  - Explanations only. No files or code changed.
+  - **Inflation in period 1:** under look-through, π₁ = 2 + 0.25 × 0 + 1 = 3.00%, so the full shock passes through. In the baseline it's 2.92%, because the output gap offsets 0.08 pp.
+  - **No output gap:** i₁ = π₁ + ρ = 5, so r₁ = 5 − 3 = 2 = ρ. Demand then gives Y₁ = Ȳ. The tariff only enters the Phillips curve, so output moves only if the Fed moves the real rate.
+  - **What changes:** only the Taylor rule's response terms θπ(π − π*) and θY(Y − Ȳ), set to 0 in period 1. "Inaction" means the real rate is held at ρ; the nominal rate still rises from 4 to 5.
+  - **Why the θ's return:** that's the approved rule (period 1 only). Looking through targets the one-time direct price effect; second-round effects through expectations get the normal response.
+  - **Check (worked out by hand from the equations):** with θπ = 0 permanently, the gap is always 0 and πₜ = πₜ₋₁, so inflation would stay at 3% forever. The model needs θπ > 0 to return to target.
+  - **Possible extension:** look through for 2–3 years as a sensitivity run. This would need to be added to MODEL.md first.
+- **Prompt 16:** "save all"
+  - Everything was already saved to disk. Made the first git commit of the project folder.
