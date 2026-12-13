@@ -192,3 +192,6 @@
     - Labels are drawn beside the lines because two colors (orange, yellow) are low-contrast on white.
     - Claude looked at the rendered PNG and moved the labels off the lines.
   - **Checks:** all earlier checks still PASS. Earlier output CSVs are unchanged.
+- **Prompt 37 (commit):** committed the scenario analysis (28b5a14) on `main`.
+- **Prompt 38:** "deletion was intentional"
+  - I deleted `README.pages` myself (it was the earlier version of the README; `README.md` replaces it). Committed the deletion and removed its row from the README's file table. It can still be recovered from git history (commit 2d05f13) if needed.

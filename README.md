@@ -16,7 +16,6 @@
 | `data/` | Original downloads, untouched and read-only. FRED CSVs: `PCEPI`, `NROU`, `UNRATE`, `FEDFUNDS`, `GDPC1`, `GDPPOT`. Yale Budget Lab "Tariff Retro" workbook (April 2026): `TBL-Data-Tariff-Retro-202604.xlsx`, the source for the tariff shock sizes |
 | `output/` | Generated result tables (see below); charts will go here too |
 | `README.md` | This file |
-| `README.pages` | Earlier version of this README |
 
 ### Output files
 
