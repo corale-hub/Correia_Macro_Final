@@ -49,18 +49,20 @@ The model that I will be using is the Dynamic Aggregate Supply/Aggregate Demand 
 | θπ | Taylor-rule weight on inflation | 0.5 | 1 | 0.1 | 0.5 | — | Taylor Rule baseline; Hawkish/dovish: Mankiw Ch. 17 example |
 | θY | Taylor-rule weight on output | 0.5 | 0.1 | 1 | 0.5 | — | As above |
 | uⁿ | Natural rate of unemployment | 4.4 | 4.4 | 4.4 | 4.4 | % | FRED, NROU |
-| υ | Tariff shock size (period 1) | 1 | 1 | 1 | 1 | pp | Assumed, varied in sensitivity analysis |
+| υ | Tariff shock size (period 1) | 1 | 1 | 1 | 1 | pp | Normalization near the top of the Yale Budget Lab range (0.55–1.05); varied in sensitivity analysis (see Tariff shock size below) |
 | T | # periods simulated | 30 | 30 | 30 | 30 | years | Within the assignment's 20–50 range, long enough to show change |
-| β | Okun coefficient | 0.5 | 0.5 | 0.5 | 0.5 | — | ***NOTE: I couldn't find this in the slides, so I looked on investopedia. I'll find the real citation for my final draft |
+| β | Okun coefficient | 0.5 | 0.5 | 0.5 | 0.5 | — | Chapter 2 Supplements |
 
 ## Scenario rules
 
-| # | Scenario | θπ | θY | uₜ | What changes |
+| # | Scenario | θπ | θY | υ₁ (tariff shock, pp) | What changes |
 |---|---|---|---|---|---|
 | 1 | Baseline | 0.5 | 0.5 | 1.0 | Baseline |
 | 2 | Hawkish Fed | 1.0 | 0.1 | 1.0 | Fed is very responsive to heightened inflation, paying less attention to changes in output |
 | 3 | Dovish Fed | 0.1 | 1.0 | 1.0 | Fed is concerned with changes in output, is more tolerant of inflation |
 | 4 | Look-Through | 0.5 | 0.5 | 1.0 | Fed does not respond to supply shock |
+
+*Note (13 Dec 2026): the shock column was labeled uₜ in the proposal, a transcription slip; uₜ is the unemployment rate. The values are the tariff shock υ in period 1.*
 
 ### Look-through rule (approved 9 December 2026)
 
@@ -78,7 +80,17 @@ From period 2 on, the Fed follows the baseline Taylor rule (θπ = 0.5, θY = 0.
 
 **Table: summary of results by scenario**
 - Rows: scenario
-- Columns: peak inflation, largest output gap, peak unemployment, years for inflation to return to steady-state, cumulative output loss over 30 years, cumulative excess inflation over 30 years, total loss
+- Columns: peak inflation, largest output gap, peak unemployment, inflation half-life, cumulative output loss over 30 years, cumulative excess inflation over 30 years, total loss
+
+### Inflation half-life (approved 13 December 2026)
+
+Replaces "years for inflation to return to steady-state". In this model inflation never exactly reaches π* again (the gap shrinks by a fixed share each year), so any "back to target" year depends on an arbitrary tolerance.
+
+**Definition:** the first year t ≥ 1 in which the tariff's extra inflation is at most half the shock size: πₜ − π̂ₜ ≤ ½υ, where π̂ₜ is the no-shock path (π* for runs that start at steady state; the no-shock data run for the FRED-initialized runs).
+
+- Counted from the shock year, so Look-Through's one-year delay shows up (10 years vs. Baseline's 9).
+- Measured relative to υ, so it is the same at every shock size.
+- If it falls after year T, it is extrapolated at the model's constant yearly decay rate (exact from period 2 on); checked against a 400-year run.
 
 ### Total loss (approved 9 December 2026)
 
@@ -110,3 +122,26 @@ A second run of the baseline rule, saved separately to `output/data_results.csv`
 
 - **Period 0:** output, interest rates and unemployment are computed from [D], [TR], [F] and [OK] given π₀. All other parameters are as above.
 - **Clean (no-shock) data run:** the same 2024 starting point with υ = 0 in every period, saved to `output/data_results_noshock.csv`. The tariff effect is the shocked data run minus the no-shock data run, saved to `output/data_tariff_effect.csv`.
+
+## Tariff shock size (approved 13 December 2026)
+
+υ is the tariff's one-time effect on the price level in period 1 (2025), in percentage points of PCE inflation.
+
+**Source:** The Budget Lab at Yale, "Tariff Retro: Blog Figures & Data" (April 2026), Figure 1, "Decomposing the April 2 Price Estimate". The raw file is `data/TBL-Data-Tariff-Retro-202604.xlsx` (unedited). These are short-run price-level effects of the 2025 tariffs (effective tariff rate 14.77%, +12.37 pp over baseline):
+
+| Yale case | Core-goods pass-through | Price-level effect (%) | Used as |
+|---|---|---|---|
+| Full pass-through (March 2026 model) | 100% | 1.379 | — (reference) |
+| Upper | 76% | 1.048 | υ = 1.05 (sensitivity) |
+| **Central** | **56%** | **0.772** | **υ = 0.77 (2025 data run, sensitivity)** |
+| Lower | 40% | 0.552 | υ = 0.55 (sensitivity) |
+
+Reference lines in Yale's notes: Cavallo et al. 1.0% (upper), Dvorkin et al. 0.5% (lower).
+
+**How it is used:**
+- **Main results:** υ = 1 (unchanged from the proposal and PREDICTION.md). This is near Yale's upper case, so it is a somewhat large shock.
+- **2025 data run:** the 2024 FRED starting point with υ = 0.77 (Yale central). Saved to `output/data_results_2025tariff.csv`, with its tariff effect (minus the no-shock run) in `output/data_tariff_effect_2025tariff.csv`.
+- **Sensitivity:** all four scenarios at υ = 0.55, 0.77, 1.0 and 1.05, from the teaching steady state. Summary table saved to `output/shock_sensitivity.csv`.
+
+**Caveats:** a single shock in 2025 treats the tariff as a one-time, permanent rise in the price level. Later changes (the February 2026 Supreme Court ruling, Section 122 tariffs) and effects through demand or retaliation (ε) are not modeled.
+

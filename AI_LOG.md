@@ -100,3 +100,45 @@
   - **Possible extension:** look through for 2–3 years as a sensitivity run. This would need to be added to MODEL.md first.
 - **Prompt 16:** "save all"
   - Everything was already saved to disk. Made the first git commit of the project folder.
+
+## 13 December 2026
+
+- **Prompt 17:** "the correct citation for the okun coefficient is “Chapter 2 Supplements”"
+  - Replaced the placeholder note (Investopedia) in the MODEL.md parameter table with the source "Chapter 2 Supplements". β stays at 0.5.
+  - Added the citation to the `BETA` comment in simulation.py. Only the comment changed, so the results are unchanged.
+  - Removed the citation from the README's open items.
+- **Prompts 18–25 (tariff shock size):** "why is 1 a good tariff shock to use?" / "should i use the true size of the 2025 tariffs instead?" / added Yale Budget Lab data
+  - Explanation: the model is linear, so υ = 1 works as a "per 1 pp" unit. Total loss scales with υ², and the loss ranking (Hawkish < Baseline < Look-Through < Dovish) is the same at υ = 0.5, 1 and 2. "Years to return" is not proportional to υ because the ±0.1 pp tolerance is fixed.
+  - My decision so far: keep υ = 1 as the main result and add a sourced 2025 run plus a sensitivity analysis (not yet in MODEL.md or the code).
+  - Source found: `TBL-Data-Tariff-Retro-202604.xlsx` (Yale Budget Lab, "Tariff Retro," April 2026), Figure 1. Short-run price-level effect: 1.38% at full pass-through, and 0.55% / 0.77% / 1.05% at 40% / 56% / 76% pass-through. Reference points from the notes: Cavallo et al. 1.0% (upper), Dvorkin et al. 0.5% (lower).
+- **Prompt 26:** "remove irrelevant data sets from the folder"
+  - Moved to the Mac Trash (recoverable): `daily-rate-overall.csv` (Yale daily tariff rates; not needed because the Retro file already gives price effects) and `TBL-Data-Tariff-Effects-20260401-1.xlsx` (Yale pass-through tables; not used to compute υ).
+  - Kept: all six FRED files (simulation.py reads each one) and `TBL-Data-Tariff-Retro-202604.xlsx` (the source for υ).
+- **Prompt 27:** "make the revisions"
+  - Moved `TBL-Data-Tariff-Retro-202604.xlsx` into `data/` and made it read-only, like the FRED files.
+  - MODEL.md:
+    - Relabeled the scenario table's shock column from uₜ to υ₁ (with a note that uₜ was a transcription slip).
+    - Updated the υ source in the parameter table.
+    - Added a "Tariff shock size" section: Yale Figure 1 values, how each is used, and caveats.
+  - simulation.py:
+    - Added the Yale shock sizes to the configuration block.
+    - Added a 2025 data run (2024 FRED start, υ = 0.77), saved to `output/data_results_2025tariff.csv` and `output/data_tariff_effect_2025tariff.csv`.
+    - Added a shock-size sensitivity run (all four scenarios at υ = 0.55, 0.77, 1.0, 1.05), saved to `output/shock_sensitivity.csv`.
+  - **Checks (all PASS):**
+    - Earlier checks unchanged, and the four existing output CSVs are byte-for-byte the same.
+    - The υ = 0.77 tariff effect equals 0.77 × the υ = 1 effect (largest difference 1.1e-14).
+    - The ranking by total loss is the same at every shock size: Hawkish < Baseline < Look-Through < Dovish.
+  - **Results (υ = 0.77, 2024 start):** peak inflation 3.28%, largest gap −0.43%, peak unemployment 4.63%. Tariff's own effect: 2.80 %-years of output loss and 8.40 pp-years of extra inflation over 30 years.
+  - **Things to note:**
+    - Over 30 years, cumulative output loss is largest under Hawkish (3.99 at υ = 1) and smallest under Dovish (1.24), even though Hawkish has the lowest total loss. This is relevant to the falsification condition in PREDICTION.md.
+    - "Years to return" still uses the unconfirmed ±0.1 pp tolerance. At υ = 1.05, Look-Through no longer gets back within 30 years.
+  - Not done: the tolerance decision (left for me to decide).
+- **Prompts 28–29:** "is it better to report half life or when inflation gets back to target?" / "half life only"
+  - Explanation: inflation never exactly returns to π* in this model, so a "back to target" year depends on the tolerance (±0.1 put Baseline and Look-Through at years 29–30 and made Look-Through fail at υ = 1.05). A half-life needs no tolerance and doesn't change with υ.
+  - My decision: report the half-life only. Definition: the first year t ≥ 1 in which the tariff's extra inflation is ≤ ½υ (counted from the shock year, measured against the no-shock path). Added to MODEL.md.
+  - simulation.py:
+    - Removed `RETURN_TOLERANCE`.
+    - Added `inflation_half_life()`; half-lives past year 30 are extrapolated at the constant decay rate.
+    - Data runs measure it against the no-shock data run, and the no-shock run reports "n/a".
+  - **Results (same at every υ):** Hawkish 4, Baseline 9, Look-Through 10, Dovish 56 years.
+  - **Checks (all PASS):** earlier checks unchanged; extrapolated half-lives match a 400-year run exactly. The four original output CSVs are unchanged; `output/shock_sensitivity.csv` now has the half-life column.

@@ -20,6 +20,10 @@ How to run (from this folder, in Terminal):
 Outputs:
     output/baseline_path.csv  -> teaching baseline (pi_0 = pi* = 2, u_n = 4.4)
     output/data_results.csv   -> same baseline rule, but pi_0 and u_n set from FRED data
+    output/data_results_noshock.csv, output/data_tariff_effect.csv -> no-shock run, tariff effect
+    output/data_results_2025tariff.csv, output/data_tariff_effect_2025tariff.csv
+                              -> 2024 FRED start with the Yale central 2025 shock (v = 0.77)
+    output/shock_sensitivity.csv -> all four scenarios at v = 0.55, 0.77, 1.0, 1.05
 """
 
 import pandas as pd
@@ -36,7 +40,7 @@ RHO      = 2.0     # rho  : natural real interest rate (%)
 ALPHA    = 1.0     # alpha: sensitivity of demand to the real rate
 PHI      = 0.25    # phi  : Phillips-curve slope
 U_N      = 4.4     # u_n  : natural rate of unemployment (%), FRED NROU
-BETA     = 0.5     # beta : Okun coefficient
+BETA     = 0.5     # beta : Okun coefficient (Chapter 2 Supplements)
 T        = 30      # number of periods (years) simulated after period 0
 
 # --- Shocks ---
@@ -74,8 +78,15 @@ SCENARIOS = {
     "Look-Through": {"theta_pi": 0.5, "theta_Y": 0.5, "tariff_shock": 1.0, "look_through": True},
 }
 
+# --- Tariff shock sizes from data (MODEL.md "Tariff shock size", approved 13 Dec 2026) ---
+# Short-run price-level effect of the 2025 tariffs, The Budget Lab at Yale,
+# "Tariff Retro" (April 2026), Figure 1: data/TBL-Data-Tariff-Retro-202604.xlsx
+YALE_SHOCK_LOWER   = 0.55   # 40% core-goods pass-through (0.5516)
+YALE_SHOCK_CENTRAL = 0.77   # 56% core-goods pass-through (0.77224)
+YALE_SHOCK_UPPER   = 1.05   # 76% core-goods pass-through (1.04804)
+SENSITIVITY_SHOCKS = [YALE_SHOCK_LOWER, YALE_SHOCK_CENTRAL, 1.0, YALE_SHOCK_UPPER]
+
 # --- Summary-table settings ---
-RETURN_TOLERANCE = 0.1   # inflation counts as "back to target" within +/-0.1 pp (NOT yet in MODEL.md; confirm)
 OUTPUT_WEIGHT    = 1.0   # lambda in total loss = sum[(pi-pi*)^2 + lambda*(gap%)^2] (MODEL.md, approved 9 Dec 2026)
 
 # --- Sanity-check settings ---
@@ -158,24 +169,39 @@ def simulate(theta_pi, theta_Y, tariff_shock, periods=T, look_through=False,
     return pd.DataFrame(rows).set_index("period")
 
 
-def summarize(path):
-    """Summary statistics listed in MODEL.md (periods 1..T)."""
+def inflation_half_life(after, no_shock_pi=None):
+    """Half-life (MODEL.md, approved 13 Dec 2026): the first year t >= 1 in which
+    the tariff's extra inflation is at most half the shock size v.
+    The tariff's extra inflation is pi_t minus the no-shock path (pi* when the run
+    starts at steady state). If that year is after the last simulated period, it is
+    extrapolated at the constant yearly decay rate the model has from period 2 on."""
+    import math
+    shock = after["v"].sum()
+    if shock == 0:
+        return "n/a (no shock)"
+    base = PI_STAR if no_shock_pi is None else no_shock_pi.loc[after.index]
+    extra = after["pi"] - base
+    half = 0.5 * shock
+    hit = extra[extra <= half + 1e-12]
+    if not hit.empty:
+        return int(hit.index.min())
+    last, prev = extra.iloc[-1], extra.iloc[-2]
+    keep = last / prev                                   # share of the gap kept each year
+    return int(after.index[-1] + math.ceil(math.log(half / last) / math.log(keep) - 1e-12))
+
+
+def summarize(path, no_shock_pi=None):
+    """Summary statistics listed in MODEL.md (periods 1..T).
+    no_shock_pi: inflation path of the matching no-shock run, for runs that do not
+    start at steady state (used only for the half-life)."""
     after = path.loc[1:]
     excess_pi = after["pi"] - PI_STAR
-
-    # Years to return: first period after which inflation stays within tolerance
-    outside = excess_pi.abs() >= RETURN_TOLERANCE
-    if outside.iloc[-1]:
-        years_back = f"not within {T}"
-    else:
-        last_outside = outside[outside].index.max() if outside.any() else 0
-        years_back = int(last_outside + 1)
 
     return {
         "Peak inflation (%)":                  after["pi"].max(),
         "Largest output gap (% of Ybar)":      after["gap_pct"].min(),
         "Peak unemployment (%)":               after["u"].max(),
-        "Years for inflation to return":       years_back,
+        "Inflation half-life (years)":         inflation_half_life(after, no_shock_pi),
         f"Cumulative output loss, {T} yrs (%-yrs)": -after["gap_pct"].sum(),
         f"Cumulative excess inflation, {T} yrs (pp-yrs)": excess_pi.sum(),
         "Total loss":                          (excess_pi**2 + OUTPUT_WEIGHT * after["gap_pct"]**2).sum(),
@@ -336,6 +362,8 @@ if __name__ == "__main__":
     print(f"  u_n  = avg NROU {DATA_REFERENCE_YEAR} = {d['u_n']:.4f} %   (MODEL.md uses {U_N})")
 
     data_path = simulate(th_pi, th_Y, shock, pi_0=d["pi_0"], u_n=d["u_n"])
+    # Matching no-shock run (reported below); needed here for the half-life.
+    clean_path = simulate(th_pi, th_Y, tariff_shock=0.0, pi_0=d["pi_0"], u_n=d["u_n"])
     p0 = data_path.loc[0]
     print("\n  Period 0: model vs. actual data (comparison only; nothing below is fed into the model)")
     print(f"    {'':<26}{'model':>10}{'actual':>10}")
@@ -346,7 +374,7 @@ if __name__ == "__main__":
     print("\n  Time path, periods 0-10:")
     print(data_path.loc[0:10, ["v", "pi", "E_pi_next", "i", "r", "Y", "gap_pct", "u"]].round(4).to_string())
     print(f"\n  Summary table (periods 1-{T}):")
-    for k, val in summarize(data_path).items():
+    for k, val in summarize(data_path, clean_path["pi"]).items():
         print(f"    {k:<48} {val:.4f}" if isinstance(val, float) else f"    {k:<48} {val}")
 
     out = data_path.copy()
@@ -359,7 +387,6 @@ if __name__ == "__main__":
     # Inflation still drifts down from pi_0 to target. Subtracting this path
     # from the shocked path isolates the tariff's own effect.
     # -------------------------------------------------------------------------
-    clean_path = simulate(th_pi, th_Y, tariff_shock=0.0, pi_0=d["pi_0"], u_n=d["u_n"])
     cols = ["pi", "E_pi_next", "i", "r", "Y", "gap_pct", "u"]
     tariff_effect = data_path[cols] - clean_path[cols]   # shocked minus no-shock
 
@@ -394,3 +421,70 @@ if __name__ == "__main__":
     effect_out.to_csv("output/data_tariff_effect.csv")
     print("\nSaved no-shock path to output/data_results_noshock.csv")
     print("Saved tariff effect (shocked minus no-shock) to output/data_tariff_effect.csv")
+
+    # -------------------------------------------------------------------------
+    # 2025 DATA RUN: same 2024 FRED starting point and baseline rule, but the
+    # tariff shock is Yale's central estimate (v = YALE_SHOCK_CENTRAL).
+    # -------------------------------------------------------------------------
+    yale_path = simulate(th_pi, th_Y, YALE_SHOCK_CENTRAL, pi_0=d["pi_0"], u_n=d["u_n"])
+    yale_effect = yale_path[cols] - clean_path[cols]
+
+    print("\n" + "=" * 78)
+    print(f"2025 DATA RUN: period 0 = {DATA_REFERENCE_YEAR}, Yale central tariff shock v_1 = {YALE_SHOCK_CENTRAL} pp")
+    print("=" * 78)
+    print("  Time path, periods 0-10:")
+    print(yale_path.loc[0:10, ["v"] + cols].round(4).to_string())
+    print(f"\n  Summary table (periods 1-{T}):")
+    for k, val in summarize(yale_path, clean_path["pi"]).items():
+        print(f"    {k:<48} {val:.4f}" if isinstance(val, float) else f"    {k:<48} {val}")
+    print(f"    Cumulative output loss from the tariff, {T} yrs (%-yrs): {-yale_effect.loc[1:, 'gap_pct'].sum():.4f}")
+    print(f"    Cumulative extra inflation from the tariff, {T} yrs (pp-yrs): {yale_effect.loc[1:, 'pi'].sum():.4f}")
+
+    # Check: linear model, so this effect should be exactly 0.77 x the v = 1 effect.
+    worst = (yale_effect - YALE_SHOCK_CENTRAL / shock * tariff_effect).abs().max().max()
+    print(f"\n  CHECK: 2025 tariff effect = {YALE_SHOCK_CENTRAL / shock:.2f} x the v = {shock} effect"
+          f" (largest difference {worst:.2e})  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
+
+    for frame, name in ((yale_path, "data_results_2025tariff"), (yale_effect, "data_tariff_effect_2025tariff")):
+        o = frame.copy()
+        o.insert(0, "year", o.index + DATA_REFERENCE_YEAR)
+        o.to_csv(f"output/{name}.csv")
+    print("\nSaved 2025 data run to output/data_results_2025tariff.csv")
+    print("Saved its tariff effect (minus no-shock run) to output/data_tariff_effect_2025tariff.csv")
+
+    # -------------------------------------------------------------------------
+    # SHOCK-SIZE SENSITIVITY: all four scenarios from the teaching steady state
+    # at each shock size in SENSITIVITY_SHOCKS.
+    # -------------------------------------------------------------------------
+    rows = []
+    for v in SENSITIVITY_SHOCKS:
+        for name, sc in SCENARIOS.items():
+            p = simulate(sc["theta_pi"], sc["theta_Y"], v, look_through=sc["look_through"])
+            rows.append({"tariff_shock": v, "scenario": name, **summarize(p)})
+    sens = pd.DataFrame(rows)
+
+    print("\n" + "=" * 78)
+    print("SHOCK-SIZE SENSITIVITY: all four scenarios, teaching steady state start")
+    print("=" * 78)
+    show = sens.set_index(["tariff_shock", "scenario"])
+    show.columns = ["Peak pi", "Min gap", "Peak u", "Half-life", "Out loss", "Excess pi", "Total loss"]
+    print(show.round(3).to_string())
+
+    # Check: the ranking by total loss should be the same at every shock size.
+    rankings = {v: tuple(g.sort_values("Total loss")["scenario"]) for v, g in sens.groupby("tariff_shock")}
+    same = len(set(rankings.values())) == 1
+    print(f"\n  Ranking by total loss (lowest first): {' < '.join(next(iter(rankings.values())))}")
+    print(f"  CHECK: same ranking at every shock size  ->  {'PASS' if same else 'FAIL'}")
+
+    # Check: half-lives past year T are extrapolated. Compare with a 400-year run.
+    worst = 0
+    for name, sc in SCENARIOS.items():
+        short = summarize(simulate(sc["theta_pi"], sc["theta_Y"], 1.0, look_through=sc["look_through"]))
+        long = inflation_half_life(simulate(sc["theta_pi"], sc["theta_Y"], 1.0, periods=400,
+                                            look_through=sc["look_through"]).loc[1:])
+        worst = max(worst, abs(short["Inflation half-life (years)"] - long))
+    print(f"  CHECK: half-lives match a 400-year run (largest difference {worst} years)"
+          f"  ->  {'PASS' if worst == 0 else 'FAIL'}")
+
+    sens.to_csv("output/shock_sensitivity.csv", index=False)
+    print("\nSaved shock-size sensitivity table to output/shock_sensitivity.csv")
