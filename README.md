@@ -9,7 +9,7 @@
 | File / folder | What it is |
 |---|---|
 | `Macro project proposal (1).docx` | Original written proposal (4 Dec 2026): question, model, prediction, simulation design |
-| `MODEL.md` | Approved equations, variables, parameter values and scenario rules. Also the approved look-through rule, the total-loss weight (λ = 1), the FRED data initialization, and the tariff shock sizes from the Yale Budget Lab |
+| `MODEL.md` | Approved equations, variables, parameter values and scenario rules. Also the approved look-through rule, the total loss (equal weight on inflation and unemployment gaps, so λ = β² = 0.25), the FRED data initialization, and the tariff shock sizes from the Yale Budget Lab |
 | `PREDICTION.md` | Theoretical prediction and falsification condition, dated 4 Dec 2026, written before any simulation |
 | `simulation.py` | The single Python script with parameters, model equations, sanity checks, scenarios and the data-initialized runs |
 | `AI_LOG.md` | Running log of dates, prompts, checks performed, and errors caught and fixed |
@@ -29,6 +29,7 @@
 | `output/data_results_2025tariff.csv` | 2024 FRED start with Yale's central 2025 tariff shock, υ = 0.77 |
 | `output/data_tariff_effect_2025tariff.csv` | Tariff effect of the υ = 0.77 run (minus the no-shock run) |
 | `output/shock_sensitivity.csv` | Summary table for all four scenarios at υ = 0.55, 0.77, 1.0 and 1.05 |
+| `output/loss_weight_robustness.csv` | Total loss for each scenario at λ = 0.25 (main) and λ = 1 (robustness), split into inflation and output-gap parts |
 
 ## How to run
 
@@ -38,7 +39,7 @@ Requires Python 3 with pandas, matplotlib and numpy (`python3 -m pip install pan
 python3 simulation.py
 ```
 
-It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, and the shock-size sensitivity table, then saves the CSVs to `output/`. All parameters are in the configuration block at the top of `simulation.py`.
+It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, and the shock-size sensitivity table, and the loss-weight robustness table, then saves the CSVs to `output/`. All parameters are in the configuration block at the top of `simulation.py`.
 
 ## Status (13 Dec 2026)
 
@@ -46,6 +47,7 @@ It prints the baseline path and summary table, the sanity checks (zero-shock sta
   - Model specification and prediction recorded.
   - Baseline simulation runs, and all sanity checks pass.
   - FRED data initialization and the no-shock comparison run are working.
+  - Total loss now weights inflation and unemployment gaps equally (λ = β² = 0.25); λ = 1 kept as a robustness check.
   - Summary table reports the inflation half-life instead of a "back to target" year.
   - Tariff shock sizes sourced from the Yale Budget Lab; 2025 run (υ = 0.77) and shock-size sensitivity added. The loss ranking is the same at every shock size.
 - **Next:**

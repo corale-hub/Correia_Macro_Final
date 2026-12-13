@@ -24,6 +24,7 @@ Outputs:
     output/data_results_2025tariff.csv, output/data_tariff_effect_2025tariff.csv
                               -> 2024 FRED start with the Yale central 2025 shock (v = 0.77)
     output/shock_sensitivity.csv -> all four scenarios at v = 0.55, 0.77, 1.0, 1.05
+    output/loss_weight_robustness.csv -> total loss at lambda = 0.25 (main) and 1
 """
 
 import pandas as pd
@@ -87,7 +88,11 @@ YALE_SHOCK_UPPER   = 1.05   # 76% core-goods pass-through (1.04804)
 SENSITIVITY_SHOCKS = [YALE_SHOCK_LOWER, YALE_SHOCK_CENTRAL, 1.0, YALE_SHOCK_UPPER]
 
 # --- Summary-table settings ---
-OUTPUT_WEIGHT    = 1.0   # lambda in total loss = sum[(pi-pi*)^2 + lambda*(gap%)^2] (MODEL.md, approved 9 Dec 2026)
+# Total loss = sum[(pi - pi*)^2 + (u - u_n)^2]: equal weight on inflation and
+# unemployment misses (MODEL.md, approved 13 Dec 2026). By Okun's law,
+# (u - u_n) = -beta*gap%, so in output-gap terms lambda = beta^2 = 0.25.
+OUTPUT_WEIGHT    = BETA**2   # lambda (was 1.0 until 13 Dec 2026; kept as a robustness check)
+LAMBDA_ROBUSTNESS = [BETA**2, 1.0]   # loss weights compared in the robustness table
 
 # --- Sanity-check settings ---
 SMALL_SHOCK = 0.1        # size of the "small shock" used in sanity check 3 (pp)
@@ -488,3 +493,38 @@ if __name__ == "__main__":
 
     sens.to_csv("output/shock_sensitivity.csv", index=False)
     print("\nSaved shock-size sensitivity table to output/shock_sensitivity.csv")
+
+    # -------------------------------------------------------------------------
+    # LOSS-WEIGHT ROBUSTNESS: total loss for each scenario (v = 1, teaching
+    # start) under each lambda in LAMBDA_ROBUSTNESS, plus the lambda at which
+    # Baseline and Hawkish tie.
+    # -------------------------------------------------------------------------
+    parts, rows = {}, []
+    for name, sc in SCENARIOS.items():
+        p = simulate(sc["theta_pi"], sc["theta_Y"], 1.0, look_through=sc["look_through"])
+        a = p.loc[1:]
+        infl, out = ((a["pi"] - PI_STAR) ** 2).sum(), (a["gap_pct"] ** 2).sum()
+        parts[name] = (infl, out)
+        rows.append({"scenario": name, "inflation_part": infl, "output_gap_part": out,
+                     **{f"total_loss_lambda_{lam:g}": infl + lam * out for lam in LAMBDA_ROBUSTNESS}})
+    lam_table = pd.DataFrame(rows)
+
+    print("\n" + "=" * 78)
+    print("LOSS-WEIGHT ROBUSTNESS: v = 1, teaching steady state start")
+    print("=" * 78)
+    print(lam_table.set_index("scenario").round(3).to_string())
+    for lam in LAMBDA_ROBUSTNESS:
+        order = sorted(parts, key=lambda n: parts[n][0] + lam * parts[n][1])
+        print(f"  Ranking at lambda = {lam:g}: {' < '.join(order)}")
+    (bi, bo), (hi, ho) = parts["Baseline"], parts["Hawkish Fed"]
+    print(f"  Baseline and Hawkish tie at lambda = {(bi - hi) / (ho - bo):.2f}"
+          f" (Hawkish has the lower loss below this)")
+
+    # Check: with lambda = beta^2, the output-gap term equals the squared unemployment gap.
+    base_path = simulate(th_pi, th_Y, shock).loc[1:]
+    worst = ((BETA**2 * base_path["gap_pct"] ** 2) - (base_path["u"] - U_N) ** 2).abs().max()
+    print(f"  CHECK: beta^2 * gap^2 equals (u - u_n)^2 (largest difference {worst:.2e})"
+          f"  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
+
+    lam_table.to_csv("output/loss_weight_robustness.csv", index=False)
+    print("\nSaved loss-weight robustness table to output/loss_weight_robustness.csv")

@@ -74,9 +74,7 @@ From period 2 on, the Fed follows the baseline Taylor rule (θπ = 0.5, θY = 0.
 
 ## Outputs
 
-| Name | x-axis | y-axis |
-|---|---|---|
-| Graph: response to tariff under each rule | Time (30 years) | Inflation, output gap, real interest rate, unemployment rate (all in %) — lines for each |
+| Graph: response to tariff under each rule | x-axis: Time (30 years) | y-axis: Inflation, output gap, real interest rate, unemployment rate (all in %) — lines for each |
 
 **Table: summary of results by scenario**
 - Rows: scenario
@@ -92,13 +90,23 @@ Replaces "years for inflation to return to steady-state". In this model inflatio
 - Measured relative to υ, so it is the same at every shock size.
 - If it falls after year T, it is extrapolated at the model's constant yearly decay rate (exact from period 2 on); checked against a 400-year run.
 
-### Total loss (approved 9 December 2026)
+### Total loss (revised 13 December 2026; first approved 9 December 2026)
 
-Total loss = Σₜ [ (πₜ − π*)² + λ · ((Yₜ − Ȳ)/Ȳ × 100)² ], summed over periods 1–T
+Total loss = Σₜ [ (πₜ − π*)² + (uₜ − uⁿ)² ], summed over periods 1–T
 
-| Symbol | Name | Value | Meaning |
+Equal weight on the two parts of the Fed's dual mandate: a 1 pp inflation miss is as costly as a 1 pp unemployment gap. By Okun's law, uₜ − uⁿ = −β(Yₜ − Ȳ)/Ȳ × 100, so in output-gap terms this is the same as
+
+Total loss = Σₜ [ (πₜ − π*)² + λ · ((Yₜ − Ȳ)/Ȳ × 100)² ] with λ = β² = 0.25
+
+| Symbol | Name | Value | Meaning / source |
 |---|---|---|---|
-| λ | Weight on output gap in loss | 1 | A 1 pp inflation miss is as costly as a 1% output gap |
+| λ | Weight on output gap in loss | β² = 0.25 | Derived from Okun's law (β = 0.5, Chapter 2 Supplements) and equal weight on inflation and unemployment gaps. Form follows Yellen (2012), footnote 11 (see below) |
+
+**Source:** Janet L. Yellen, "The Economic Outlook and Monetary Policy," speech at the Money Marketeers of New York University, New York, April 11, 2012 (https://www.federalreserve.gov/newsevents/speech/yellen20120411a.htm), footnote 11. Her loss function sums the squared deviation of unemployment from its normal rate and the squared deviation of PCE inflation from 2 percent, with no extra weight on either. Differences from this model: she discounts the unemployment term and adds a third term (the squared quarterly change in the federal funds rate) to damp rate movements; both are left out here. The speech ties this to the Fed's "balanced approach" to its dual mandate but does not define that phrase as equal weights. In footnote 15 she uses an Okun coefficient of 2.3 (output gap ≈ 2.3 × unemployment gap), i.e. β ≈ 0.43 and λ ≈ 0.19 in this model's terms; the ranking is the same at that value.
+
+**Robustness:** λ = 1 (the value approved on 9 Dec 2026: a 1 pp inflation miss is as costly as a 1% output gap) is kept as a robustness check, saved to `output/loss_weight_robustness.csv`. The ranking of scenarios is the same at λ = 0.25 and λ = 1; Baseline and Hawkish tie only at λ ≈ 3.75.
+
+*Change history: λ was 1 until 13 Dec 2026. It was changed after comparing λ values, because the Fed's mandate is stated in terms of unemployment, not the output gap, and β is already in the model. The ranking of scenarios did not change.*
 
 ## Data initialization (approved 9 December 2026)
 

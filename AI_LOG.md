@@ -142,3 +142,23 @@
     - Data runs measure it against the no-shock data run, and the no-shock run reports "n/a".
   - **Results (same at every υ):** Hawkish 4, Baseline 9, Look-Through 10, Dovish 56 years.
   - **Checks (all PASS):** earlier checks unchanged; extrapolated half-lives match a 400-year run exactly. The four original output CSVs are unchanged; `output/shock_sensitivity.csv` now has the half-life column.
+- **Prompt 30 (merge, 13 Dec):** committed today's work (b914b52) and merged it into `main`.
+- **Prompts 31–33:** "explain why 'a 1 pp inflation miss is as costly as a 1% output gap'" / "would it be better to derive lambda from okun's law?" / "yes, switch the loss equation"
+  - Explanation: that sentence is what λ = 1 means. Loss terms are squared, so λ is the exchange rate between a 1 pp inflation miss and a 1% output gap.
+  - Claude compared λ values (υ = 1, 30 years): the ranking Hawkish < Baseline < Look-Through < Dovish holds for λ from 0.25 to 2; Baseline and Hawkish tie at λ = 3.75.
+  - My decision: write the loss as Σ[(π − π*)² + (u − uⁿ)²], equal weight on inflation and unemployment (the Fed's dual mandate). By Okun's law this is λ = β² = 0.25. λ = 1 is kept as a robustness check.
+  - Note: this change came after seeing the λ comparison. It doesn't change the ranking at either value.
+  - MODEL.md: rewrote the Total loss section (new formula, derivation, robustness, change history).
+  - simulation.py:
+    - `OUTPUT_WEIGHT = BETA**2`.
+    - Added a loss-weight robustness table, saved to `output/loss_weight_robustness.csv`.
+    - Added a check that β² × gap² equals (u − uⁿ)² (PASS, largest difference 3.5e-18).
+  - **Results (υ = 1, total loss at λ = 0.25):** Hawkish 2.38, Baseline 5.87, Look-Through 6.86, Dovish 20.90 (were 3.61 / 6.35 / 7.34 / 20.94 at λ = 1).
+  - **Checks:** all earlier checks still PASS. The path CSVs are unchanged; `output/shock_sensitivity.csv` has new total-loss values.
+  - Still to do: verify the Yellen "balanced approach" citation (likely her 2012 speeches).
+- **Prompt 34:** gave the Yellen speech link (federalreserve.gov, yellen20120411a).
+  - Claude read the speech: "The Economic Outlook and Monetary Policy," Money Marketeers of NYU, 11 April 2012.
+  - **What it supports:** footnote 11 defines the loss as squared unemployment deviation + squared PCE inflation deviation, with no extra weight on either. This matches the model's loss.
+  - **Differences:** Yellen discounts the unemployment term and adds a third interest-rate smoothing term. The speech links this to the "balanced approach" but never defines that phrase as equal weights, so cite footnote 11, not "balanced approach = equal weights."
+  - **Okun coefficient:** footnote 15 uses 2.3 (β ≈ 0.43, so λ ≈ 0.19). This is below the 3.75 tie point, so the ranking doesn't change.
+  - Added the citation and these differences to MODEL.md. No code or results changed.
