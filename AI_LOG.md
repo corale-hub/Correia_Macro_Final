@@ -195,3 +195,24 @@
 - **Prompt 37 (commit):** committed the scenario analysis (28b5a14) on `main`.
 - **Prompt 38:** "deletion was intentional"
   - I deleted `README.pages` myself (it was the earlier version of the README; `README.md` replaces it). Committed the deletion and removed its row from the README's file table. It can still be recovered from git history (commit 2d05f13) if needed.
+- **Prompt 39:** "write a parameter table with a value and a source or stated reason for every entry. Initial conditions, horizon, and units. If you use data, give series, source, retrieval date, and transformations…"
+  - Created `PARAMETERS.md`. It has five sections:
+    - units and timing;
+    - every parameter by scenario, with its source or reason, plus the sensitivity values and check-only settings;
+    - initial conditions for the teaching and 2024 data runs;
+    - horizon;
+    - data: the six FRED series (ID, title, original agency, units, frequency and seasonal adjustment, last observation, transformation, value used, role), the Yale workbook, and the other sources cited.
+  - **Retrieval dates:**
+    - FRED: 9 Dec 2026, from the AI_LOG Prompt 8 date and the file timestamps.
+    - Yale: 13 Dec 2026, the day I added it to the folder.
+  - **Checked against the files:** last observation dates (read from the CSVs), 2024 values and period-0 values (from the script output).
+  - The course's data-citation standard isn't written anywhere in the project folder, so Claude used the standard FRED citation fields. **To confirm:** that this matches the course format, the exact Yale page URL, and the Taylor (1993) citation.
+- **Prompt 40:** "put the table in a text document"
+  - Put the contents of `PARAMETERS.md` into a Claude Doc (https://claude.ai/artifact/XEacL8K29HaC5SvYamJDMb) that can be edited, commented on, or exported to Word or PDF.
+- **Prompt 41:** "update read me to reflect everything that is currently in the folder"
+  - Checked the README against the folder listing. All 11 files in `output/` and all 7 in `data/` were already listed. Changes:
+    - added the Claude Doc link to the `PARAMETERS.md` row;
+    - updated the `output/` row (the chart now exists);
+    - added a `.gitignore` row;
+    - added the parameter table under Done;
+    - added a "To confirm" line for the three citation checks.

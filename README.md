@@ -10,12 +10,14 @@
 |---|---|
 | `Macro project proposal (1).docx` | Original written proposal (4 Dec 2026): question, model, prediction, simulation design |
 | `MODEL.md` | Approved equations, variables, parameter values and scenario rules. Also the approved look-through rule, the total loss (equal weight on inflation and unemployment gaps, so λ = β² = 0.25), the FRED data initialization, and the tariff shock sizes from the Yale Budget Lab |
+| `PARAMETERS.md` | Parameter table (value and source for every entry), initial conditions, horizon, units, and full data documentation (series, source, retrieval date, transformations). Also shared as a Claude Doc: https://claude.ai/artifact/XEacL8K29HaC5SvYamJDMb |
 | `PREDICTION.md` | Theoretical prediction and falsification condition, dated 4 Dec 2026, written before any simulation |
 | `simulation.py` | The single Python script with parameters, model equations, sanity checks, scenarios and the data-initialized runs |
 | `AI_LOG.md` | Running log of dates, prompts, checks performed, and errors caught and fixed |
 | `data/` | Original downloads, untouched and read-only. FRED CSVs: `PCEPI`, `NROU`, `UNRATE`, `FEDFUNDS`, `GDPC1`, `GDPPOT`. Yale Budget Lab "Tariff Retro" workbook (April 2026): `TBL-Data-Tariff-Retro-202604.xlsx`, the source for the tariff shock sizes |
-| `output/` | Generated result tables (see below); charts will go here too |
+| `output/` | Generated result tables and the response chart (see below). Rebuilt each time `simulation.py` runs |
 | `README.md` | This file |
+| `.gitignore` | Keeps `.venv/`, `.DS_Store` and `__pycache__/` (Python's cache folder, also present here) out of git |
 
 ### Output files
 
@@ -53,6 +55,8 @@ It prints the baseline path and summary table, the sanity checks (zero-shock sta
   - Four-scenario analysis and response chart done. All 14 claims in PREDICTION.md match, and no falsification condition is met.
   - Summary table reports the inflation half-life instead of a "back to target" year.
   - Tariff shock sizes sourced from the Yale Budget Lab; 2025 run (υ = 0.77) and shock-size sensitivity added. The loss ranking is the same at every shock size.
+  - Parameter table written (`PARAMETERS.md`, also as a Claude Doc): every value with a source or reason, plus initial conditions, horizon, units and data documentation.
 - **Next:**
   - Write the policy note.
-- **Open items:** none. (The ±0.1 pp tolerance was replaced by the inflation half-life on 13 Dec 2026.)
+- **To confirm:** the course's citation format, the exact Yale Budget Lab web page for the workbook, and the Taylor (1993) citation against the class slides.
+- **Open model items:** none. (The ±0.1 pp tolerance was replaced by the inflation half-life on 13 Dec 2026.)
