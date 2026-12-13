@@ -76,7 +76,9 @@ From period 2 on, the Fed follows the baseline Taylor rule (θπ = 0.5, θY = 0.
 
 | Graph: response to tariff under each rule | x-axis: Time (30 years) | y-axis: Inflation, output gap, real interest rate, unemployment rate (all in %) — lines for each |
 
-**Table: summary of results by scenario**
+Saved as `output/scenario_responses.png` (time paths in `output/scenario_paths.csv`).
+
+**Table: summary of results by scenario** (saved as `output/scenario_summary.csv`)
 - Rows: scenario
 - Columns: peak inflation, largest output gap, peak unemployment, inflation half-life, cumulative output loss over 30 years, cumulative excess inflation over 30 years, total loss
 

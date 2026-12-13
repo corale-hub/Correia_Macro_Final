@@ -162,3 +162,33 @@
   - **Differences:** Yellen discounts the unemployment term and adds a third interest-rate smoothing term. The speech links this to the "balanced approach" but never defines that phrase as equal weights, so cite footnote 11, not "balanced approach = equal weights."
   - **Okun coefficient:** footnote 15 uses 2.3 (β ≈ 0.43, so λ ≈ 0.19). This is below the 3.75 tie point, so the ranking doesn't change.
   - Added the citation and these differences to MODEL.md. No code or results changed.
+- **Prompt 35 (commit):** committed the loss change and Yellen citation (52a9867) on `main`.
+- **Prompt 36:** "run the scenario analysis"
+  - Added to simulation.py: all four rules at υ = 1 from steady state, saved to `output/scenario_summary.csv` and `output/scenario_paths.csv`.
+  - Added a chart in the 2×2 layout MODEL.md specifies (inflation, output gap, real rate, unemployment), saved to `output/scenario_responses.png`.
+  - Added a 2,000-year run of each rule for long-run totals.
+  - Added an automatic check of each claim in PREDICTION.md and each falsification condition.
+  - **Results (30 years, λ = 0.25):**
+
+    | Scenario | Peak π | Largest gap | Peak u | Half-life | Total loss |
+    |---|---|---|---|---|---|
+    | Hawkish | 2.82 | −0.74 | 4.77 | 4 | 2.38 |
+    | Baseline | 2.92 | −0.31 | 4.55 | 9 | 5.87 |
+    | Look-Through | 3.00 | −0.31 (in year 2) | 4.55 | 10 | 6.86 |
+    | Dovish | 2.99 | −0.05 | 4.43 | 56 | 20.90 |
+
+  - **Long run (2,000 years):**
+    - Every rule loses exactly 4.0 %-years of output (= υ/φ).
+    - Excess inflation is Hawkish 4.4, Baseline 12, Look-Through 13, Dovish 80 pp-years.
+  - **Prediction check:** all 14 claims MATCH. No falsification condition is met:
+    - Hawkish has the steepest gap and fastest return.
+    - The output-loss spread across rules is 6.5e-11 %-years.
+    - Look-Through has no output advantage in the end.
+  - Fixed one check before saving: the first version of the expectations check also contained a meaningless test, so it now tests only Eₜπₜ₊₁ = πₜ.
+  - **Chart:**
+    - Colors are slots 1–4 of the dataviz reference palette in fixed order; Look-Through is dashed as a second cue.
+    - Lines are labeled directly in the inflation panel, plus a legend.
+    - The palette validator couldn't run (Node not installed); the palette's documentation says slots 1–4 pass for line charts.
+    - Labels are drawn beside the lines because two colors (orange, yellow) are low-contrast on white.
+    - Claude looked at the rendered PNG and moved the labels off the lines.
+  - **Checks:** all earlier checks still PASS. Earlier output CSVs are unchanged.

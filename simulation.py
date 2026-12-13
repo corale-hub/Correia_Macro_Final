@@ -25,6 +25,8 @@ Outputs:
                               -> 2024 FRED start with the Yale central 2025 shock (v = 0.77)
     output/shock_sensitivity.csv -> all four scenarios at v = 0.55, 0.77, 1.0, 1.05
     output/loss_weight_robustness.csv -> total loss at lambda = 0.25 (main) and 1
+    output/scenario_paths.csv, output/scenario_summary.csv -> all four rules, v = 1
+    output/scenario_responses.png -> response chart (inflation, output gap, r, u)
 """
 
 import pandas as pd
@@ -528,3 +530,154 @@ if __name__ == "__main__":
 
     lam_table.to_csv("output/loss_weight_robustness.csv", index=False)
     print("\nSaved loss-weight robustness table to output/loss_weight_robustness.csv")
+
+    # -------------------------------------------------------------------------
+    # SCENARIO ANALYSIS: all four rules, v = 1, teaching steady state start.
+    # Outputs listed in MODEL.md "Outputs": summary table + response chart.
+    # -------------------------------------------------------------------------
+    paths = {name: simulate(sc["theta_pi"], sc["theta_Y"], sc["tariff_shock"],
+                            look_through=sc["look_through"])
+             for name, sc in SCENARIOS.items()}
+    summary = pd.DataFrame({name: summarize(p) for name, p in paths.items()}).T
+    summary["Inflation half-life (years)"] = summary["Inflation half-life (years)"].astype(int)
+
+    print("\n" + "=" * 78)
+    print("SCENARIO ANALYSIS: all four rules, v = 1, teaching steady state start")
+    print("=" * 78)
+    print("\n  Period 1 (shock year):")
+    p1 = pd.DataFrame({n: p.loc[1, ["pi", "i", "r", "gap_pct", "u"]] for n, p in paths.items()}).T
+    print(p1.round(3).to_string())
+    print(f"\n  Summary table (periods 1-{T}):")
+    print(summary.to_string(float_format=lambda x: f"{x:.3f}"))
+
+    # Long horizon: every rule loses the same output in the end (v/phi), so the
+    # 30-year output losses differ only because slow rules are cut off.
+    long_runs = {name: simulate(sc["theta_pi"], sc["theta_Y"], sc["tariff_shock"], periods=2000,
+                                look_through=sc["look_through"]).loc[1:]
+                 for name, sc in SCENARIOS.items()}
+    long_out = {n: -p["gap_pct"].sum() for n, p in long_runs.items()}
+    long_pi = {n: (p["pi"] - PI_STAR).sum() for n, p in long_runs.items()}
+    print("\n  Over 2,000 years (the full effect):")
+    for n in SCENARIOS:
+        print(f"    {n:<14} output loss {long_out[n]:.3f} %-yrs   excess inflation {long_pi[n]:.3f} pp-yrs")
+    print(f"    v / phi = {1.0 / PHI:.3f}")
+
+    # -------------------------------------------------------------------------
+    # PREDICTION CHECK: each claim in PREDICTION.md, tested against the results.
+    # -------------------------------------------------------------------------
+    B, H, Dv, L = (paths[n] for n in ["Baseline", "Hawkish Fed", "Dovish Fed", "Look-Through"])
+    s0 = paths["Baseline"].loc[0]
+    tol = 1e-9
+    hl = summary["Inflation half-life (years)"]
+    claims = [
+        ("Inflation rises in period 1 in every scenario",
+         all(p.loc[1, "pi"] > s0["pi"] for p in paths.values())),
+        ("Output falls in period 1 in every scenario except Look-Through (no change there)",
+         all(p.loc[1, "gap_pct"] < -tol for p in (B, H, Dv)) and abs(L.loc[1, "gap_pct"]) < tol),
+        ("Nominal rate rises in period 1 by more than inflation (Baseline, Hawkish, Dovish)",
+         all(p.loc[1, "i"] - s0["i"] > p.loc[1, "pi"] - s0["pi"] + tol for p in (B, H, Dv))),
+        ("Nominal rate rises one-for-one with inflation under Look-Through",
+         abs((L.loc[1, "i"] - s0["i"]) - (L.loc[1, "pi"] - s0["pi"])) < tol),
+        ("Real rate and unemployment rise in period 1 except Look-Through (natural levels there)",
+         all(p.loc[1, "r"] > RHO + tol and p.loc[1, "u"] > U_N + tol for p in (B, H, Dv))
+         and abs(L.loc[1, "r"] - RHO) < tol and abs(L.loc[1, "u"] - U_N) < tol),
+        ("Expected inflation equals last period's inflation in every scenario",
+         all((p["E_pi_next"] - p["pi"]).abs().max() < tol for p in paths.values())),
+        ("Every variable returns to steady state over time (checked at 2,000 years)",
+         all(abs(p.iloc[-1]["pi"] - PI_STAR) < 1e-6 and abs(p.iloc[-1]["gap_pct"]) < 1e-6
+             for p in long_runs.values())),
+        ("Hawkish: largest output gap and largest rise in unemployment",
+         H["gap_pct"].min() == min(p["gap_pct"].min() for p in paths.values())
+         and H["u"].max() == max(p["u"].max() for p in paths.values())),
+        ("Hawkish: inflation falls back fastest (shortest half-life)", hl["Hawkish Fed"] == hl.min()),
+        ("Dovish: smallest output fall and smallest unemployment rise",
+         Dv["gap_pct"].min() == max(p["gap_pct"].min() for p in paths.values())
+         and Dv["u"].max() == min(p["u"].max() for p in paths.values())),
+        ("Dovish: inflation stays above target longest (longest half-life)", hl["Dovish Fed"] == hl.max()),
+        ("Look-Through: same total output loss as Baseline in the end (2,000 years)",
+         abs(long_out["Look-Through"] - long_out["Baseline"]) < 1e-6),
+        ("Look-Through: more total inflation than Baseline",
+         long_pi["Look-Through"] > long_pi["Baseline"] + tol),
+        ("Hawkish has the lowest total loss",
+         summary["Total loss"].astype(float).idxmin() == "Hawkish Fed"),
+    ]
+    print("\n  PREDICTION CHECK (PREDICTION.md, 4 Dec 2026):")
+    for text, ok in claims:
+        print(f"    {'MATCHES ' if ok else 'DIFFERS '} {text}")
+
+    # Falsification conditions (PREDICTION.md): the model disagrees with theory if ...
+    spread = max(long_out.values()) - min(long_out.values())
+    fals = [
+        ("Hawkish does NOT have the steepest output gap and quickest return to target",
+         not (claims[7][1] and claims[8][1])),
+        (f"Total output loss differs largely across scenarios in the end (spread {spread:.2e} %-yrs)",
+         spread > 0.01),
+        ("Look-Through returns inflation to target with no extra output loss",
+         long_out["Look-Through"] < long_out["Baseline"] - 0.01),
+    ]
+    print("\n  FALSIFICATION CONDITIONS (any TRUE would falsify the prediction):")
+    for text, hit in fals:
+        print(f"    {'TRUE ' if hit else 'FALSE'}  {text}")
+
+    # Save tables
+    long_paths = pd.concat([p.assign(scenario=n) for n, p in paths.items()]).reset_index()
+    long_paths = long_paths[["scenario", "period"] + [c for c in long_paths.columns
+                                                      if c not in ("scenario", "period")]]
+    long_paths.to_csv("output/scenario_paths.csv", index=False)
+    summary.index.name = "scenario"
+    summary.to_csv("output/scenario_summary.csv")
+    print("\nSaved all four time paths to output/scenario_paths.csv")
+    print("Saved scenario summary table to output/scenario_summary.csv")
+
+    # -------------------------------------------------------------------------
+    # CHART: response to the tariff under each rule (MODEL.md "Outputs").
+    # -------------------------------------------------------------------------
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    COLORS = {"Baseline": "#257de0", "Hawkish Fed": "#f47230",      # fixed order,
+              "Dovish Fed": "#00b894", "Look-Through": "#f2a600"}    # reference palette slots 1-4
+    STYLES = {"Baseline": "-", "Hawkish Fed": "-", "Dovish Fed": "-", "Look-Through": (0, (4, 2))}
+    panels = [("pi", "Inflation (%)", PI_STAR, f"dotted line: target {PI_STAR:g}%"),
+              ("gap_pct", "Output gap (% of potential)", 0.0, "dotted line: potential"),
+              ("r", "Real interest rate (%)", RHO, f"dotted line: natural rate {RHO:g}%"),
+              ("u", "Unemployment rate (%)", U_N, f"dotted line: natural rate {U_N:g}%")]
+
+    plt.rcParams.update({"font.size": 10, "axes.edgecolor": "#bbbbbb", "axes.labelcolor": "#191919",
+                         "xtick.color": "#666666", "ytick.color": "#666666"})
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7.5), sharex=True)
+    for ax, (col, title, ref, ref_label) in zip(axes.flat, panels):
+        ax.axhline(ref, color="#999999", lw=1, ls=":", zorder=1)
+        for name, p in paths.items():
+            ax.plot(p.index, p[col], color=COLORS[name], lw=2, ls=STYLES[name], label=name, zorder=3)
+        ax.set_title(title, loc="left", fontsize=11, color="#191919")
+        ax.set_title(ref_label, loc="right", fontsize=8, color="#666666")
+        ax.grid(axis="y", color="#eeeeee", lw=0.8)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.set_xlim(0, T)
+    # Direct labels just right of the inflation panel, at each line's end, nudged apart
+    ax = axes[0, 0]
+    ends = sorted(((paths[n].loc[T, "pi"], n) for n in paths), reverse=True)
+    span = ax.get_ylim()[1] - ax.get_ylim()[0]
+    last_y = None
+    for y, n in ends:
+        y_lab = y if last_y is None else min(y, last_y - 0.065 * span)
+        ax.annotate(n, xy=(T, y), xytext=(T + 0.6, y_lab), textcoords="data", fontsize=8,
+                    color="#191919", va="center", annotation_clip=False,
+                    arrowprops=dict(arrowstyle="-", color=COLORS[n], lw=1) if abs(y_lab - y) > 1e-9 else None)
+        last_y = y_lab
+    for ax in axes[1]:
+        ax.set_xlabel("Years after the tariff (shock in year 1)")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.955))
+    fig.suptitle("Response to a 1 pp tariff shock under each Fed rule", x=0.06, ha="left",
+                 fontsize=13, color="#191919", y=0.995)
+    fig.text(0.06, 0.005, "Dynamic AD/AS model with Okun's law. Tariff shock υ = 1 pp in year 1; "
+             "starts at steady state. Look-Through: Fed raises i one-for-one with inflation in year 1 only.",
+             fontsize=8, color="#666666")
+    fig.tight_layout(rect=(0, 0.02, 1, 0.93))
+    fig.subplots_adjust(wspace=0.32)
+    fig.savefig("output/scenario_responses.png", dpi=200)
+    plt.close(fig)
+    print("Saved response chart to output/scenario_responses.png")
