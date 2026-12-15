@@ -248,4 +248,12 @@
   - **Contents:** 14 checks (all PASS), 14 claims from `PREDICTION.md` (all MATCHES) and 3 falsification conditions (all FALSE). The period-1 calculator values (sanity check 2) are not pass/fail, so they are not recorded.
   - **Corrected:** Claude said the spread in 2,000-year output loss across rules was about 10⁻¹⁵ %-years. The saved value is 6.5 × 10⁻¹¹, still far below the 0.01 falsification threshold.
   - **Checked:** no existing output changed. A clean-folder run reproduces all twelve CSVs, including `checks.csv`, byte for byte.
+- **Prompt 45:** "ignore that run then. perform the reproducibility checks and update the policy note to reflect what was done in this environment"
+  - The earlier reproducibility check in the policy note used Python 3.10.12, pandas 2.3.3 and matplotlib 3.10.9. That environment isn't available here (no Python 3.10 is installed), so that run is no longer cited.
+  - **Environment:** commit 72945ec, Python 3.11.5, pandas 3.1.2, matplotlib 3.11.2, NumPy 2.4.6, macOS.
+  - **Run 1:** cloned the repository fresh from GitHub and ran `python3 simulation.py` in the clone.
+  - **Run 2:** copied only `simulation.py` and `data/` to a new folder with an empty `output/` folder and ran it there.
+  - **Results:** both runs finished without errors in under a second. All 14 checks PASS, all 14 claims in `PREDICTION.md` MATCH, and none of the 3 falsification conditions hold (`output/checks.csv`). In both runs, all thirteen output files (12 CSVs and the chart) matched the committed files byte for byte.
+  - **Also checked:** with no `output/` folder, the script stops with an error, as the run instructions say.
+  - Updated the policy note's Appendix A: rewrote the reproducibility paragraph to describe these two runs, and removed the Python 3.10 / pandas 2.3.3 / matplotlib 3.10.9 claims from the dependency list. The versions above are the only ones tested.
 
