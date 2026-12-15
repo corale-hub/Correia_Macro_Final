@@ -1,0 +1,13 @@
+year,period,variable,fred_series,model_column,model,actual,actual_minus_model,n_obs,n_expected,partial_year,obs_window,missing_periods,method
+2024,0,"Inflation (PCE, %)",PCEPI,pi,2.619595411818154,2.619595411818154,0.0,12,12,False,2024-01 to 2024-12,,"avg PCEPI of available months vs. same months a year earlier, % change"
+2024,0,Unemployment (%),UNRATE,u,4.5232056406643295,4.025,-0.49820564066432915,12,12,False,2024-01 to 2024-12,,average of available observations in the year
+2024,0,Fed funds rate (%),FEDFUNDS,i,4.8261272157575394,5.1433333333333335,0.3172061175757941,12,12,False,2024-01 to 2024-12,,average of available observations in the year
+2024,0,Output gap (% of potential),GDPC1 vs GDPPOT,gap_pct,-0.20653180393938442,1.4883006024732133,1.6948324064125977,4,4,False,2024-01 to 2024-10,,average of available observations in the year
+2025,1,"Inflation (PCE, %)",PCEPI,pi,3.2827034570629112,2.590731186621631,-0.6919722704412803,12,12,False,2025-01 to 2025-12,,"avg PCEPI of available months vs. same months a year earlier, % change"
+2025,1,Unemployment (%),UNRATE,u,4.63372364820512,4.263636363636364,-0.37008728456875595,11,12,True,2025-01 to 2025-12,2025-10,average of available observations in the year
+2025,1,Fed funds rate (%),FEDFUNDS,i,5.710271276083885,4.2125,-1.4977712760838848,12,12,False,2025-01 to 2025-12,,average of available observations in the year
+2025,1,Output gap (% of potential),GDPC1 vs GDPPOT,gap_pct,-0.42756781902096463,1.3951452772846928,1.8227130963056575,4,4,False,2025-01 to 2025-10,,average of available observations in the year
+2026,2,"Inflation (PCE, %)",PCEPI,pi,3.184033960365764,3.4101726138705324,0.22613865350476825,10,12,True,2026-01 to 2026-10,2026-11 2026-12,"avg PCEPI of available months vs. same months a year earlier, % change"
+2026,2,Unemployment (%),UNRATE,u,4.617278732088934,4.20909090909091,-0.40818782299802425,11,12,True,2026-01 to 2026-11,2026-12,average of available observations in the year
+2026,2,Fed funds rate (%),FEDFUNDS,i,5.57871194715435,3.6900000000000004,-1.8887119471543494,11,12,True,2026-01 to 2026-11,2026-12,average of available observations in the year
+2026,2,Output gap (% of potential),GDPC1 vs GDPPOT,gap_pct,-0.39467798678859367,1.5652574550899168,1.9599354418785104,3,4,True,2026-01 to 2026-07,2026-10,average of available observations in the year

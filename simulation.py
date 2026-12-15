@@ -23,6 +23,8 @@ Outputs:
     output/data_results_noshock.csv, output/data_tariff_effect.csv -> no-shock run, tariff effect
     output/data_results_2025tariff.csv, output/data_tariff_effect_2025tariff.csv
                               -> 2024 FRED start with the Yale central 2025 shock (v = 0.77)
+    output/fred_comparison.csv -> 2025 data run vs. actual FRED data, 2024-2026,
+                              with observation counts (2026 is a partial year)
     output/shock_sensitivity.csv -> all four scenarios at v = 0.55, 0.77, 1.0, 1.05
     output/loss_weight_robustness.csv -> total loss at lambda = 0.25 (main) and 1
     output/scenario_paths.csv, output/scenario_summary.csv -> all four rules, v = 1
@@ -69,6 +71,7 @@ FRED_SERIES = {
     "Y (real GDP, comparison)":   "GDPC1",   # bil. chained 2017 $, quarterly  -> gap = (GDPC1-GDPPOT)/GDPPOT*100, avg
     "Ybar (potential, comparison)": "GDPPOT",# bil. chained 2017 $, quarterly (CBO)
 }
+COMPARISON_YEARS = [2024, 2025, 2026]   # 2025 data run vs. actual FRED data (2026 is a partial year)
 
 # --- Scenario inputs (from MODEL.md "Scenario rules") ---
 # look_through=True means: in the shock period the Fed raises i one-for-one
@@ -258,6 +261,66 @@ def data_inputs(year=DATA_REFERENCE_YEAR):
         "pce_avg": pce_now, "pce_avg_prior": pce_before,
         "actual_u": unrate, "actual_i": ffr, "actual_gap": gap,
     }
+
+
+def fred_comparison(model_path, years):
+    """Model path vs. actual FRED data, one row per year and variable.
+
+    Uses the same transformations as data_inputs(), but allows partial years
+    (the latest year is usually incomplete) and reports how many observations
+    each annual value is built from. For a partial year, PCE inflation compares
+    the average of the available months with the average of the SAME months a
+    year earlier, so it is not distorted by seasonal timing.
+    """
+    pce = load_fred("PCEPI")
+    gdp, pot = load_fred("GDPC1"), load_fred("GDPPOT")
+    actual_series = {
+        # variable                       FRED series            series                       per yr  model col
+        "Unemployment (%)":            ("UNRATE",           load_fred("UNRATE"),            12, "u"),
+        "Fed funds rate (%)":          ("FEDFUNDS",         load_fred("FEDFUNDS"),          12, "i"),
+        "Output gap (% of potential)": ("GDPC1 vs GDPPOT", ((gdp - pot) / pot * 100).dropna(), 4, "gap_pct"),
+    }
+
+    def window(obs):
+        return f"{obs.index.min():%Y-%m} to {obs.index.max():%Y-%m}" if len(obs) else "none"
+
+    def missing(obs, year, n_exp):
+        """Periods of the year with no value (blank in FRED, or not yet released)."""
+        step = 12 // n_exp                               # 1 for monthly, 3 for quarterly
+        expected = pd.date_range(f"{year}-01-01", periods=n_exp, freq=f"{step}MS")
+        gaps = [f"{t:%Y-%m}" for t in expected if t not in obs.index]
+        return " ".join(gaps) if gaps else ""
+
+    rows = []
+    for year in years:
+        model_row = model_path.loc[year - DATA_REFERENCE_YEAR]
+
+        # PCE inflation: average of available months vs. the same months one year earlier
+        now = pce[pce.index.year == year]
+        before = pce[(pce.index.year == year - 1) & pce.index.month.isin(now.index.month)]
+        assert len(before) == len(now), f"PCEPI {year - 1}: missing months to match {year}"
+        rows.append({"year": year, "variable": "Inflation (PCE, %)", "fred_series": "PCEPI",
+                     "model_column": "pi", "model": model_row["pi"],
+                     "actual": (now.mean() / before.mean() - 1) * 100 if len(now) else float("nan"),
+                     "n_obs": len(now), "n_expected": 12, "obs_window": window(now),
+                     "missing_periods": missing(now, year, 12),
+                     "method": "avg PCEPI of available months vs. same months a year earlier, % change"})
+
+        for var, (sid, series, n_exp, col) in actual_series.items():
+            mean, n = annual_mean(series, year)
+            rows.append({"year": year, "variable": var, "fred_series": sid, "model_column": col,
+                         "model": model_row[col], "actual": mean, "n_obs": n, "n_expected": n_exp,
+                         "obs_window": window(series[series.index.year == year]),
+                         "missing_periods": missing(series[series.index.year == year], year, n_exp),
+                         "method": "average of available observations in the year"})
+
+    out = pd.DataFrame(rows)
+    out.insert(1, "period", out["year"] - DATA_REFERENCE_YEAR)
+    out["actual_minus_model"] = out["actual"] - out["model"]
+    out["partial_year"] = out["n_obs"] < out["n_expected"]
+    cols = ["year", "period", "variable", "fred_series", "model_column", "model", "actual",
+            "actual_minus_model", "n_obs", "n_expected", "partial_year", "obs_window", "missing_periods", "method"]
+    return out[cols]
 
 
 # =============================================================================
@@ -458,6 +521,35 @@ if __name__ == "__main__":
         o.to_csv(f"output/{name}.csv")
     print("\nSaved 2025 data run to output/data_results_2025tariff.csv")
     print("Saved its tariff effect (minus no-shock run) to output/data_tariff_effect_2025tariff.csv")
+
+    # -------------------------------------------------------------------------
+    # FRED COMPARISON: the 2025 data run vs. what actually happened, 2024-2026.
+    # Comparison only; nothing here feeds back into the model.
+    # -------------------------------------------------------------------------
+    fred_cmp = fred_comparison(yale_path, COMPARISON_YEARS)
+
+    print("\n" + "=" * 78)
+    print(f"FRED COMPARISON: 2025 data run (v_1 = {YALE_SHOCK_CENTRAL}) vs. actual data,"
+          f" {COMPARISON_YEARS[0]}-{COMPARISON_YEARS[-1]}")
+    print("=" * 78)
+    show = fred_cmp[["year", "variable", "fred_series", "model", "actual", "actual_minus_model",
+                     "n_obs", "n_expected", "partial_year"]]
+    print(show.round(3).to_string(index=False))
+    partial = fred_cmp[fred_cmp["partial_year"]]
+    for _, row in partial.iterrows():
+        print(f"  PARTIAL YEAR: {row['variable']} {row['year']} uses {row['n_obs']} of"
+              f" {row['n_expected']} observations; missing: {row['missing_periods']}")
+
+    # Check: the 2024 actuals must equal the values data_inputs() used for period 0
+    # (pi_0 is fed in, so model and actual inflation also agree exactly in 2024).
+    r24 = fred_cmp[fred_cmp["year"] == DATA_REFERENCE_YEAR].set_index("variable")["actual"]
+    worst = max(abs(r24["Inflation (PCE, %)"] - d["pi_0"]), abs(r24["Unemployment (%)"] - d["actual_u"]),
+                abs(r24["Fed funds rate (%)"] - d["actual_i"]), abs(r24["Output gap (% of potential)"] - d["actual_gap"]))
+    print(f"\n  CHECK: {DATA_REFERENCE_YEAR} actuals match the period-0 data inputs"
+          f" (largest difference {worst:.2e})  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
+
+    fred_cmp.to_csv("output/fred_comparison.csv", index=False)
+    print("\nSaved FRED comparison to output/fred_comparison.csv")
 
     # -------------------------------------------------------------------------
     # SHOCK-SIZE SENSITIVITY: all four scenarios from the teaching steady state

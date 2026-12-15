@@ -29,6 +29,7 @@
 | `output/data_tariff_effect.csv` | Tariff effect = data run minus no-shock run |
 | `output/data_results_2025tariff.csv` | 2024 FRED start with Yale's central 2025 tariff shock, υ = 0.77 |
 | `output/data_tariff_effect_2025tariff.csv` | Tariff effect of the υ = 0.77 run (minus the no-shock run) |
+| `output/fred_comparison.csv` | The 2025 data run (υ = 0.77) next to actual FRED data for 2024–2026: PCE inflation, UNRATE, FEDFUNDS and the CBO output gap (GDPC1 vs GDPPOT). Each row gives the observation count, flags partial years and names any missing months. 2026 is partial, and October 2025 unemployment is blank in FRED |
 | `output/shock_sensitivity.csv` | Summary table for all four scenarios at υ = 0.55, 0.77, 1.0 and 1.05 |
 | `output/scenario_summary.csv` | **Main results:** summary table for all four rules (υ = 1, steady-state start) |
 | `output/scenario_paths.csv` | Year-by-year paths for all four rules |
@@ -43,7 +44,7 @@ Requires Python 3 with pandas, matplotlib and numpy (`python3 -m pip install pan
 python3 simulation.py
 ```
 
-It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, and the shock-size sensitivity table, the loss-weight robustness table, and the four-scenario analysis (with a check of every claim in PREDICTION.md and the response chart), then saves the CSVs to `output/`. All parameters are in the configuration block at the top of `simulation.py`.
+It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, its comparison with actual FRED data for 2024–2026, the shock-size sensitivity table, the loss-weight robustness table, and the four-scenario analysis (with a check of every claim in PREDICTION.md and the response chart), then saves the CSVs to `output/`. All parameters are in the configuration block at the top of `simulation.py`.
 
 ## Status (13 Dec 2026)
 
@@ -56,6 +57,7 @@ It prints the baseline path and summary table, the sanity checks (zero-shock sta
   - Summary table reports the inflation half-life instead of a "back to target" year.
   - Tariff shock sizes sourced from the Yale Budget Lab; 2025 run (υ = 0.77) and shock-size sensitivity added. The loss ranking is the same at every shock size.
   - Parameter table written (`PARAMETERS.md`, also as a Claude Doc): every value with a source or reason, plus initial conditions, horizon, units and data documentation.
+  - FRED comparison of the 2025 data run with actual 2024–2026 data added (14 Dec 2026), with observation counts for partial years.
 - **Next:**
   - Write the policy note.
 - **To confirm:** the course's citation format, the exact Yale Budget Lab web page for the workbook, and the Taylor (1993) citation against the class slides.

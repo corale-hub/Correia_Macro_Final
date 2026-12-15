@@ -216,3 +216,21 @@
     - added a `.gitignore` row;
     - added the parameter table under Done;
     - added a "To confirm" line for the three citation checks.
+
+## 14 December 2026
+
+- **Prompt 42:** "Add a FRED comparison of the 2025 data run against actual PCE inflation, UNRATE, FEDFUNDS and the CBO output gap for 2024–2026. Report observation counts for partial years. Save it to output/fred_comparison.csv"
+  - Added `fred_comparison()` and a new section in `simulation.py`. It compares the 2025 data run (υ = 0.77) with actual data for each year in `COMPARISON_YEARS` (2024–2026). It's a comparison only: nothing goes back into the model.
+  - **Transformations:** the same as the period-0 data inputs, but partial years are allowed:
+    - **PCE inflation:** for a partial year, the average of the available months is compared with the average of the same months one year earlier (2026: Jan–Oct 2026 vs Jan–Oct 2025).
+    - **UNRATE, FEDFUNDS, output gap:** the average of the available observations in the year.
+  - **Observation counts:** every row has `n_obs`, `n_expected`, `partial_year`, `obs_window` and `missing_periods`. The partial rows are:
+    - 2026 PCE has 10 of 12 months (through Oct), UNRATE and FEDFUNDS have 11 of 12 (through Nov), and the output gap has 3 of 4 quarters (through Q3).
+    - **Caught:** 2025 UNRATE has only 11 of 12 months, because the October 2025 value is blank in the FRED file. The first version showed this year's window as "2025-01 to 2025-12", which hid the gap. Claude added the `missing_periods` column so the missing month is named.
+  - **Check:** the 2024 actuals equal the period-0 data inputs exactly → PASS. All earlier checks still PASS, and every earlier output CSV is byte-for-byte unchanged.
+  - **Results (actual minus model):**
+    - **Inflation:** −0.69 pp in 2025, +0.23 pp in 2026 (partial).
+    - **Unemployment:** −0.37 pp in 2025, −0.41 pp in 2026.
+    - **Fed funds:** −1.50 pp in 2025, −1.89 pp in 2026.
+    - **Output gap:** +1.82 in 2025, +1.96 in 2026.
+    - The model's 2024 starting point already differs from the data: its output gap is −0.21% against an actual +1.49%.
