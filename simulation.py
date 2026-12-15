@@ -26,9 +26,12 @@ Outputs:
     output/fred_comparison.csv -> 2025 data run vs. actual FRED data, 2024-2026,
                               with observation counts (2026 is a partial year)
     output/shock_sensitivity.csv -> all four scenarios at v = 0.55, 0.77, 1.0, 1.05
-    output/loss_weight_robustness.csv -> total loss at lambda = 0.25 (main) and 1
+    output/loss_weight_robustness.csv -> total loss at lambda = 0.25 (main) and 1,
+                              and the lambda at which each rule ties with Hawkish
     output/scenario_paths.csv, output/scenario_summary.csv -> all four rules, v = 1
     output/scenario_responses.png -> response chart (inflation, output gap, r, u)
+    output/checks.csv         -> result of every automated check, prediction claim
+                              and falsification condition in this run
 """
 
 import pandas as pd
@@ -324,6 +327,24 @@ def fred_comparison(model_path, years):
 
 
 # =============================================================================
+# CHECK LOG: every automated check, prediction claim and falsification condition
+# is recorded here as well as printed, and saved to output/checks.csv at the end.
+# =============================================================================
+
+CHECK_LOG = []
+
+
+def log_check(kind, section, check, result, value=None, criterion=""):
+    """Record one check. kind: 'check' (PASS/FAIL), 'prediction' (MATCHES/DIFFERS)
+    or 'falsification' (TRUE/FALSE). Returns the result unchanged."""
+    labels = {"check": ("PASS", "FAIL"), "prediction": ("MATCHES", "DIFFERS"),
+              "falsification": ("TRUE", "FALSE")}[kind]
+    CHECK_LOG.append({"type": kind, "section": section, "check": check, "value": value,
+                      "criterion": criterion, "result": labels[0] if result else labels[1]})
+    return result
+
+
+# =============================================================================
 # SANITY CHECKS
 # =============================================================================
 
@@ -333,7 +354,8 @@ def check_zero_shock(theta_pi, theta_Y):
     steady = {"pi": PI_STAR, "E_pi_next": PI_STAR, "Y": Y_BAR,
               "i": PI_STAR + RHO, "r": RHO, "u": U_N}
     worst = max((path[k] - val).abs().max() for k, val in steady.items())
-    passed = worst < 1e-9
+    passed = log_check("check", "Sanity check 1", "Zero-shock run stays at steady state",
+                       worst < 1e-9, worst, "largest deviation < 1e-9")
     print("\nSANITY CHECK 1: zero-shock equilibrium stability")
     print(f"  Steady state: pi={PI_STAR}, Y={Y_BAR}, i={PI_STAR + RHO}, r={RHO}, u={U_N}")
     print(f"  Largest deviation over {T} periods: {worst:.2e}  ->  {'PASS' if passed else 'FAIL'}")
@@ -378,12 +400,15 @@ def check_directions(theta_pi, theta_Y):
     for var, (want, ss) in expected.items():
         change = p1[var] - ss
         got = "up" if change > 1e-12 else "down" if change < -1e-12 else "no change"
-        ok = got == want
+        ok = log_check("check", "Sanity check 3", f"{var} moves {want} after a small tariff shock",
+                       got == want, change, f"change in period 1 is {want}")
         all_ok &= ok
         print(f"  {var:<10} expected {want:<5} got {got:<9} (change {change:+.6f})  {'PASS' if ok else 'FAIL'}")
     # Bonus: does inflation head back toward target afterward?
     later = simulate(theta_pi, theta_Y, tariff_shock=SMALL_SHOCK)["pi"]
-    returning = abs(later.iloc[-1] - PI_STAR) < abs(later.loc[1] - PI_STAR)
+    returning = log_check("check", "Sanity check 3", f"pi moves back toward target by period {T}",
+                          abs(later.iloc[-1] - PI_STAR) < abs(later.loc[1] - PI_STAR),
+                          later.iloc[-1] - PI_STAR, "|pi_T - pi*| < |pi_1 - pi*|")
     all_ok &= returning
     print(f"  pi moves back toward target by period {T}: {'PASS' if returning else 'FAIL'}")
     return all_ok
@@ -480,6 +505,8 @@ if __name__ == "__main__":
               "Y": Y_BAR, "gap_pct": 0.0, "u": U_N}
     baseline_dev = pd.DataFrame({c: path[c] - steady[c] for c in cols})
     worst = (tariff_effect - baseline_dev).abs().max().max()
+    log_check("check", "Data run", "Tariff effect matches teaching-baseline deviations",
+              worst < 1e-9, worst, "largest difference < 1e-9")
     print(f"\n  CHECK: tariff effect matches teaching-baseline deviations"
           f" (largest difference {worst:.2e})  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
 
@@ -512,6 +539,8 @@ if __name__ == "__main__":
 
     # Check: linear model, so this effect should be exactly 0.77 x the v = 1 effect.
     worst = (yale_effect - YALE_SHOCK_CENTRAL / shock * tariff_effect).abs().max().max()
+    log_check("check", "2025 run", f"2025 tariff effect = {YALE_SHOCK_CENTRAL / shock:.2f} x the v = {shock} effect",
+              worst < 1e-9, worst, "largest difference < 1e-9")
     print(f"\n  CHECK: 2025 tariff effect = {YALE_SHOCK_CENTRAL / shock:.2f} x the v = {shock} effect"
           f" (largest difference {worst:.2e})  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
 
@@ -545,6 +574,8 @@ if __name__ == "__main__":
     r24 = fred_cmp[fred_cmp["year"] == DATA_REFERENCE_YEAR].set_index("variable")["actual"]
     worst = max(abs(r24["Inflation (PCE, %)"] - d["pi_0"]), abs(r24["Unemployment (%)"] - d["actual_u"]),
                 abs(r24["Fed funds rate (%)"] - d["actual_i"]), abs(r24["Output gap (% of potential)"] - d["actual_gap"]))
+    log_check("check", "FRED comparison", f"{DATA_REFERENCE_YEAR} actuals match the period-0 data inputs",
+              worst < 1e-9, worst, "largest difference < 1e-9")
     print(f"\n  CHECK: {DATA_REFERENCE_YEAR} actuals match the period-0 data inputs"
           f" (largest difference {worst:.2e})  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
 
@@ -571,7 +602,8 @@ if __name__ == "__main__":
 
     # Check: the ranking by total loss should be the same at every shock size.
     rankings = {v: tuple(g.sort_values("Total loss")["scenario"]) for v, g in sens.groupby("tariff_shock")}
-    same = len(set(rankings.values())) == 1
+    same = log_check("check", "Shock-size sensitivity", "Same ranking by total loss at every shock size",
+                     len(set(rankings.values())) == 1, None, "one ranking across all shock sizes")
     print(f"\n  Ranking by total loss (lowest first): {' < '.join(next(iter(rankings.values())))}")
     print(f"  CHECK: same ranking at every shock size  ->  {'PASS' if same else 'FAIL'}")
 
@@ -582,6 +614,8 @@ if __name__ == "__main__":
         long = inflation_half_life(simulate(sc["theta_pi"], sc["theta_Y"], 1.0, periods=400,
                                             look_through=sc["look_through"]).loc[1:])
         worst = max(worst, abs(short["Inflation half-life (years)"] - long))
+    log_check("check", "Shock-size sensitivity", "Half-lives match a 400-year run",
+              worst == 0, worst, "largest difference = 0 years")
     print(f"  CHECK: half-lives match a 400-year run (largest difference {worst} years)"
           f"  ->  {'PASS' if worst == 0 else 'FAIL'}")
 
@@ -591,7 +625,7 @@ if __name__ == "__main__":
     # -------------------------------------------------------------------------
     # LOSS-WEIGHT ROBUSTNESS: total loss for each scenario (v = 1, teaching
     # start) under each lambda in LAMBDA_ROBUSTNESS, plus the lambda at which
-    # Baseline and Hawkish tie.
+    # each rule ties with Hawkish.
     # -------------------------------------------------------------------------
     parts, rows = {}, []
     for name, sc in SCENARIOS.items():
@@ -603,6 +637,17 @@ if __name__ == "__main__":
                      **{f"total_loss_lambda_{lam:g}": infl + lam * out for lam in LAMBDA_ROBUSTNESS}})
     lam_table = pd.DataFrame(rows)
 
+    # Lambda at which each rule's total loss equals Hawkish's:
+    # infl_s + lam*out_s = infl_h + lam*out_h  ->  lam = (infl_s - infl_h) / (out_h - out_s).
+    # Below it, Hawkish has the lower loss. Blank for Hawkish itself, or if the two never cross.
+    hi, ho = parts["Hawkish Fed"]
+    def tie_with_hawkish(name):
+        infl, out = parts[name]
+        if name == "Hawkish Fed" or out >= ho or infl <= hi:
+            return float("nan")
+        return (infl - hi) / (ho - out)
+    lam_table["lambda_tie_with_hawkish"] = [tie_with_hawkish(n) for n in lam_table["scenario"]]
+
     print("\n" + "=" * 78)
     print("LOSS-WEIGHT ROBUSTNESS: v = 1, teaching steady state start")
     print("=" * 78)
@@ -610,13 +655,15 @@ if __name__ == "__main__":
     for lam in LAMBDA_ROBUSTNESS:
         order = sorted(parts, key=lambda n: parts[n][0] + lam * parts[n][1])
         print(f"  Ranking at lambda = {lam:g}: {' < '.join(order)}")
-    (bi, bo), (hi, ho) = parts["Baseline"], parts["Hawkish Fed"]
-    print(f"  Baseline and Hawkish tie at lambda = {(bi - hi) / (ho - bo):.2f}"
-          f" (Hawkish has the lower loss below this)")
+    ties = lam_table.set_index("scenario")["lambda_tie_with_hawkish"].dropna()
+    print(f"  Hawkish stops having the lowest loss at lambda = {ties.min():.2f}"
+          f" (overtaken by {ties.idxmin()}; Hawkish has the lower loss below this)")
 
     # Check: with lambda = beta^2, the output-gap term equals the squared unemployment gap.
     base_path = simulate(th_pi, th_Y, shock).loc[1:]
     worst = ((BETA**2 * base_path["gap_pct"] ** 2) - (base_path["u"] - U_N) ** 2).abs().max()
+    log_check("check", "Loss-weight robustness", "beta^2 * gap^2 equals (u - u_n)^2",
+              worst < 1e-9, worst, "largest difference < 1e-9")
     print(f"  CHECK: beta^2 * gap^2 equals (u - u_n)^2 (largest difference {worst:.2e})"
           f"  ->  {'PASS' if worst < 1e-9 else 'FAIL'}")
 
@@ -695,6 +742,7 @@ if __name__ == "__main__":
     ]
     print("\n  PREDICTION CHECK (PREDICTION.md, 4 Dec 2026):")
     for text, ok in claims:
+        log_check("prediction", "Prediction check (PREDICTION.md)", text, ok)
         print(f"    {'MATCHES ' if ok else 'DIFFERS '} {text}")
 
     # Falsification conditions (PREDICTION.md): the model disagrees with theory if ...
@@ -709,6 +757,9 @@ if __name__ == "__main__":
     ]
     print("\n  FALSIFICATION CONDITIONS (any TRUE would falsify the prediction):")
     for text, hit in fals:
+        log_check("falsification", "Falsification conditions (PREDICTION.md)", text, hit,
+                  spread if text.startswith("Total output loss") else None,
+                  "TRUE would falsify the prediction")
         print(f"    {'TRUE ' if hit else 'FALSE'}  {text}")
 
     # Save tables
@@ -720,6 +771,13 @@ if __name__ == "__main__":
     summary.to_csv("output/scenario_summary.csv")
     print("\nSaved all four time paths to output/scenario_paths.csv")
     print("Saved scenario summary table to output/scenario_summary.csv")
+
+    checks = pd.DataFrame(CHECK_LOG)
+    checks.to_csv("output/checks.csv", index=False)
+    n = checks["type"].value_counts()
+    print(f"Saved {len(checks)} check results to output/checks.csv"
+          f" ({n.get('check', 0)} checks, {n.get('prediction', 0)} prediction claims,"
+          f" {n.get('falsification', 0)} falsification conditions)")
 
     # -------------------------------------------------------------------------
     # CHART: response to the tariff under each rule (MODEL.md "Outputs").

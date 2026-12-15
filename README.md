@@ -34,7 +34,8 @@
 | `output/scenario_summary.csv` | **Main results:** summary table for all four rules (υ = 1, steady-state start) |
 | `output/scenario_paths.csv` | Year-by-year paths for all four rules |
 | `output/scenario_responses.png` | Chart: inflation, output gap, real rate and unemployment under each rule |
-| `output/loss_weight_robustness.csv` | Total loss for each scenario at λ = 0.25 (main) and λ = 1 (robustness), split into inflation and output-gap parts |
+| `output/loss_weight_robustness.csv` | Total loss for each scenario at λ = 0.25 (main) and λ = 1 (robustness), split into inflation and output-gap parts, plus `lambda_tie_with_hawkish`: the λ at which each rule's total loss equals Hawkish's. Hawkish has the lowest loss for every λ below 3.75, where Baseline overtakes it |
+| `output/checks.csv` | Result of every automated check (14, PASS/FAIL), every claim in `PREDICTION.md` (14, MATCHES/DIFFERS) and every falsification condition (3, TRUE/FALSE) from the latest run, with the measured value and the pass criterion where there is one. The period-1 values in sanity check 2 are for checking by calculator and are not recorded |
 
 ## How to run
 
@@ -44,7 +45,7 @@ Requires Python 3 with pandas, matplotlib and numpy (`python3 -m pip install pan
 python3 simulation.py
 ```
 
-It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, its comparison with actual FRED data for 2024–2026, the shock-size sensitivity table, the loss-weight robustness table, and the four-scenario analysis (with a check of every claim in PREDICTION.md and the response chart), then saves the CSVs to `output/`. All parameters are in the configuration block at the top of `simulation.py`.
+It prints the baseline path and summary table, the sanity checks (zero-shock stability, Period-1 values to check by calculator, directions after a small shock), the data-initialized and no-shock runs, the 2025 run with the Yale shock, its comparison with actual FRED data for 2024–2026, the shock-size sensitivity table, the loss-weight robustness table, and the four-scenario analysis (with a check of every claim in PREDICTION.md and the response chart), then saves the CSVs to `output/`, including `output/checks.csv`, a record of every check result. All parameters are in the configuration block at the top of `simulation.py`.
 
 ## Status (13 Dec 2026)
 

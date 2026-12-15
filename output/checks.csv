@@ -1,0 +1,32 @@
+type,section,check,value,criterion,result
+check,Sanity check 1,Zero-shock run stays at steady state,0.0,largest deviation < 1e-9,PASS
+check,Sanity check 3,pi moves up after a small tariff shock,0.09230769230769242,change in period 1 is up,PASS
+check,Sanity check 3,E_pi_next moves up after a small tariff shock,0.09230769230769242,change in period 1 is up,PASS
+check,Sanity check 3,i moves up after a small tariff shock,0.12307692307691909,change in period 1 is up,PASS
+check,Sanity check 3,r moves up after a small tariff shock,0.030769230769226663,change in period 1 is up,PASS
+check,Sanity check 3,Y moves down after a small tariff shock,-0.030769230769237765,change in period 1 is down,PASS
+check,Sanity check 3,u moves up after a small tariff shock,0.015384615384618883,change in period 1 is up,PASS
+check,Sanity check 3,pi moves back toward target by period 30,0.009060179713470173,|pi_T - pi*| < |pi_1 - pi*|,PASS
+check,Data run,Tariff effect matches teaching-baseline deviations,1.4210854715202004e-14,largest difference < 1e-9,PASS
+check,2025 run,2025 tariff effect = 0.77 x the v = 1.0 effect,1.1084883011491797e-14,largest difference < 1e-9,PASS
+check,FRED comparison,2024 actuals match the period-0 data inputs,0.0,largest difference < 1e-9,PASS
+check,Shock-size sensitivity,Same ranking by total loss at every shock size,,one ranking across all shock sizes,PASS
+check,Shock-size sensitivity,Half-lives match a 400-year run,0.0,largest difference = 0 years,PASS
+check,Loss-weight robustness,beta^2 * gap^2 equals (u - u_n)^2,3.469446951953614e-18,largest difference < 1e-9,PASS
+prediction,Prediction check (PREDICTION.md),Inflation rises in period 1 in every scenario,,,MATCHES
+prediction,Prediction check (PREDICTION.md),Output falls in period 1 in every scenario except Look-Through (no change there),,,MATCHES
+prediction,Prediction check (PREDICTION.md),"Nominal rate rises in period 1 by more than inflation (Baseline, Hawkish, Dovish)",,,MATCHES
+prediction,Prediction check (PREDICTION.md),Nominal rate rises one-for-one with inflation under Look-Through,,,MATCHES
+prediction,Prediction check (PREDICTION.md),Real rate and unemployment rise in period 1 except Look-Through (natural levels there),,,MATCHES
+prediction,Prediction check (PREDICTION.md),Expected inflation equals last period's inflation in every scenario,,,MATCHES
+prediction,Prediction check (PREDICTION.md),"Every variable returns to steady state over time (checked at 2,000 years)",,,MATCHES
+prediction,Prediction check (PREDICTION.md),Hawkish: largest output gap and largest rise in unemployment,,,MATCHES
+prediction,Prediction check (PREDICTION.md),Hawkish: inflation falls back fastest (shortest half-life),,,MATCHES
+prediction,Prediction check (PREDICTION.md),Dovish: smallest output fall and smallest unemployment rise,,,MATCHES
+prediction,Prediction check (PREDICTION.md),Dovish: inflation stays above target longest (longest half-life),,,MATCHES
+prediction,Prediction check (PREDICTION.md),"Look-Through: same total output loss as Baseline in the end (2,000 years)",,,MATCHES
+prediction,Prediction check (PREDICTION.md),Look-Through: more total inflation than Baseline,,,MATCHES
+prediction,Prediction check (PREDICTION.md),Hawkish has the lowest total loss,,,MATCHES
+falsification,Falsification conditions (PREDICTION.md),Hawkish does NOT have the steepest output gap and quickest return to target,,TRUE would falsify the prediction,FALSE
+falsification,Falsification conditions (PREDICTION.md),Total output loss differs largely across scenarios in the end (spread 6.50e-11 %-yrs),6.501466032204917e-11,TRUE would falsify the prediction,FALSE
+falsification,Falsification conditions (PREDICTION.md),Look-Through returns inflation to target with no extra output loss,,TRUE would falsify the prediction,FALSE

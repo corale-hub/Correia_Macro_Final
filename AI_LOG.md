@@ -234,3 +234,18 @@
     - **Fed funds:** −1.50 pp in 2025, −1.89 pp in 2026.
     - **Output gap:** +1.82 in 2025, +1.96 in 2026.
     - The model's 2024 starting point already differs from the data: its output gap is −0.21% against an actual +1.49%.
+
+## 15 December 2026
+
+- **Prompt 43:** "is the lambda value that would cause the hawkish fed to no longer be the best outcome saved in the folder anywhere?" / "perform option 1"
+  - The tie point (λ ≈ 3.75) was written in `MODEL.md` and this log and printed by `simulation.py`, but not saved in any output file.
+  - Added a `lambda_tie_with_hawkish` column to `output/loss_weight_robustness.csv`: the λ at which each rule's total loss equals Hawkish's, λ = (inflation part − Hawkish inflation part) / (Hawkish output-gap part − output-gap part). It is blank for Hawkish.
+  - **Results (υ = 1, 30 years):** Baseline 3.745, Look-Through 4.735, Dovish 11.966. Baseline is the first rule to overtake Hawkish, so Hawkish has the lowest loss for every λ below 3.75.
+  - **Checked:** at λ = 3.745, Baseline and Hawkish total losses are both 8.09. All 14 checks still PASS. Every other output CSV is byte-for-byte unchanged, and a clean-folder run reproduces all eleven CSVs exactly.
+- **Prompt 44:** "since the 2000 year run is a check, is there a file reporting the output of each check? or does it just run each time without saving" / "yes"
+  - No file recorded check results: every check only printed to the console.
+  - Added `log_check()` and `CHECK_LOG` to `simulation.py`. Every check, prediction claim and falsification condition is now recorded as it prints, and saved to `output/checks.csv`. Columns: `type`, `section`, `check`, `value` (measured value, where there is one), `criterion` and `result`.
+  - **Contents:** 14 checks (all PASS), 14 claims from `PREDICTION.md` (all MATCHES) and 3 falsification conditions (all FALSE). The period-1 calculator values (sanity check 2) are not pass/fail, so they are not recorded.
+  - **Corrected:** Claude said the spread in 2,000-year output loss across rules was about 10⁻¹⁵ %-years. The saved value is 6.5 × 10⁻¹¹, still far below the 0.01 falsification threshold.
+  - **Checked:** no existing output changed. A clean-folder run reproduces all twelve CSVs, including `checks.csv`, byte for byte.
+
