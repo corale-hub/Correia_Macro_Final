@@ -59,7 +59,6 @@ It prints the baseline path and summary table, the sanity checks (zero-shock sta
   - Tariff shock sizes sourced from the Yale Budget Lab; 2025 run (υ = 0.77) and shock-size sensitivity added. The loss ranking is the same at every shock size.
   - Parameter table written (`PARAMETERS.md`, also as a Claude Doc): every value with a source or reason, plus initial conditions, horizon, units and data documentation.
   - FRED comparison of the 2025 data run with actual 2024–2026 data added (14 Dec 2026), with observation counts for partial years.
-- **Next:**
   - Write the policy note.
-- **To confirm:** the course's citation format, the exact Yale Budget Lab web page for the workbook, and the Taylor (1993) citation against the class slides.
+- **To confirm:** none.
 - **Open model items:** none. (The ±0.1 pp tolerance was replaced by the inflation half-life on 13 Dec 2026.)
